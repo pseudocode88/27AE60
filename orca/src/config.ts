@@ -13,6 +13,7 @@ export type OrcaConfig = {
 	dataDir: string;
 	anthropicApiKey: string;
 	claudeModel: string;
+	claudeBin: string;
 };
 
 export function getConfig(): OrcaConfig {
@@ -32,6 +33,7 @@ export function getConfig(): OrcaConfig {
 		port: parsedPort,
 		dataDir: resolvedDataDir,
 		anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? "",
-		claudeModel: process.env.CLAUDE_MODEL ?? "claude-sonnet-4-20250514"
+		claudeModel: process.env.CLAUDE_MODEL ?? "claude-sonnet-4-20250514",
+		claudeBin: process.env.CLAUDE_BIN?.trim() ?? ""
 	};
 }

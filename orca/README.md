@@ -23,7 +23,10 @@ PORT=3000
 DATA_DIR=./data
 ANTHROPIC_API_KEY=
 CLAUDE_MODEL=claude-sonnet-4-20250514
+CLAUDE_BIN=
 ```
+
+`CLAUDE_BIN` is optional. Set it to an absolute path (for example `/opt/homebrew/bin/claude`) if the server process cannot find `claude` via `PATH`.
 
 ## Install and Run
 
