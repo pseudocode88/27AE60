@@ -11,9 +11,6 @@ const DEFAULT_DATA_DIR = "./data";
 export type OrcaConfig = {
 	port: number;
 	dataDir: string;
-	anthropicApiKey: string;
-	claudeModel: string;
-	claudeBin: string;
 };
 
 export function getConfig(): OrcaConfig {
@@ -31,9 +28,6 @@ export function getConfig(): OrcaConfig {
 
 	return {
 		port: parsedPort,
-		dataDir: resolvedDataDir,
-		anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? "",
-		claudeModel: process.env.CLAUDE_MODEL ?? "claude-sonnet-4-20250514",
-		claudeBin: process.env.CLAUDE_BIN?.trim() ?? ""
+		dataDir: resolvedDataDir
 	};
 }

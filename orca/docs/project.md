@@ -40,7 +40,7 @@ Output:
 | project_id | TEXT | Unique, 6-char uppercase ID |
 | name | TEXT | Project name |
 | description | TEXT | Project description |
-| folder | TEXT | Absolute path to project code root |
+| working_directory | TEXT | Absolute path to project code root |
 | status | TEXT | `active` or `hold` |
 | created_on | TEXT | ISO-8601 datetime |
 
@@ -70,9 +70,10 @@ Create a new project.
 
 Behavior:
 
-- `folder` is treated as a base directory.
-- If `folder` starts with `~`, it is expanded to the current user's home directory.
+- `working_directory` is treated as a base directory.
+- If `working_directory` starts with `~`, it is expanded to the current user's home directory.
 - Orca creates a project subfolder from `name` (slug format) and stores that full path in the DB.
+- Orca also creates a per-project data folder at `DATA_DIR/<project_id>/`.
 
 Request:
 
@@ -80,7 +81,7 @@ Request:
 {
   "name": "Interactive Map",
   "description": "A web-based interactive map tool",
-  "folder": "~/projects"
+  "working_directory": "~/projects"
 }
 ```
 
@@ -92,7 +93,7 @@ Success (`201`):
   "project_id": "INTMAP",
   "name": "Interactive Map",
   "description": "A web-based interactive map tool",
-  "folder": "/home/user/projects/interactive-map",
+  "working_directory": "/home/user/projects/interactive-map",
   "status": "active",
   "created_on": "2026-03-07T10:00:00.000Z"
 }
@@ -100,8 +101,8 @@ Success (`201`):
 
 Errors:
 
-- `400` `{ "error": "Missing required fields: name, description, folder" }`
-- `400` `{ "error": "folder must be an absolute path" }`
+- `400` `{ "error": "Missing required fields: name, description, working_directory" }`
+- `400` `{ "error": "working_directory must be an absolute path" }`
 - `409` `{ "error": "Could not generate a unique project_id for 'Interactive Map'. Try a different name." }`
 - `500` `{ "error": "Internal server error" }`
 
@@ -123,7 +124,7 @@ Success (`200`):
     "project_id": "INTMAP",
     "name": "Interactive Map",
     "description": "A web-based interactive map tool",
-    "folder": "/home/user/projects/interactive-map",
+    "working_directory": "/home/user/projects/interactive-map",
     "status": "active",
     "created_on": "2026-03-07T10:00:00.000Z"
   }
@@ -146,7 +147,7 @@ Success (`200`):
   "project_id": "INTMAP",
   "name": "Interactive Map",
   "description": "A web-based interactive map tool",
-  "folder": "/home/user/projects/interactive-map",
+  "working_directory": "/home/user/projects/interactive-map",
   "status": "active",
   "created_on": "2026-03-07T10:00:00.000Z"
 }
@@ -165,7 +166,7 @@ Behavior:
 
 - Deletes the row in `orca.db` (`project_index` table).
 - Removes Orca context folder from disk: `DATA_DIR/<project_id>/`.
-- Does not remove the external project code folder in `project_index.folder`.
+- Does not remove the external project code folder in `project_index.working_directory`.
 
 Success (`200`):
 

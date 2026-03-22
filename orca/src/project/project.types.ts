@@ -5,7 +5,7 @@ export type Project = {
 	project_id: string;
 	name: string;
 	description: string;
-	folder: string;
+	working_directory: string;
 	status: ProjectStatus;
 	created_on: string;
 };
@@ -13,5 +13,5 @@ export type Project = {
 export type CreateProjectInput = {
 	name: string;
 	description: string;
-	folder: string;
+	working_directory: string;
 };

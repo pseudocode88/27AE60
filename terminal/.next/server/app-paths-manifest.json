@@ -1,0 +1,6 @@
+{
+  "/api/projects/route": "app/api/projects/route.js",
+  "/api/system/folder-picker/route": "app/api/system/folder-picker/route.js",
+  "/create/page": "app/create/page.js",
+  "/page": "app/page.js"
+}

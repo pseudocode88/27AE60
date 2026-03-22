@@ -20,8 +20,5 @@ serve(
 	{
 		fetch: app.fetch,
 		port
-	},
-	(info) => {
-		console.log(`Orca server listening on http://localhost:${info.port}`);
 	}
 );

@@ -25,11 +25,8 @@ function runInstall(): void {
 		}
 
 		if (dataDirExists && dbFileExists && tableExists) {
-			console.log("✓ Orca already installed. Nothing to do.");
 			return;
 		}
-
-		console.log("✓ Orca installed successfully.");
 	} finally {
 		db.close();
 	}
