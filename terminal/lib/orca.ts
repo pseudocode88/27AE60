@@ -8,24 +8,46 @@ export type OrcaProject = {
 	created_on: string;
 };
 
-export type OrcaSession = {
+export type OrcaPlanStatus = "draft" | "plan approved" | "ready for dev";
+
+export type OrcaPlan = {
 	id: number;
-	title: string;
-	type: "blueprint" | "issue";
+	plan_id: string;
+	name: string;
+	status: OrcaPlanStatus;
 	created_on: string;
+	modified_on: string;
 };
 
-export type OrcaSessionMessage = {
-	session_id: number;
-	from: "agent" | "human";
-	type: "tool call" | "typed";
+export type OrcaPlanDocument = {
+	id: number;
+	plan_id: number;
+	goal: string;
+	scope: string;
+	features: string;
+	technical: string;
+	acceptance: string;
+	supersedes: number | null;
+};
+
+export type OrcaPlanSectionId =
+	| "goal"
+	| "scope"
+	| "features"
+	| "technical"
+	| "acceptance";
+
+export type OrcaPlanSection = {
+	plan_id: string;
+	section_id: OrcaPlanSectionId;
+	content: string;
+};
+
+export type OrcaPlanConversationEntry = {
+	id: number;
+	plan_id: number;
 	message: string;
-	created_on: string;
-};
-
-export type OrcaSessionResponse = {
-	session_id: number;
-	response: string;
+	from: "Human" | "Jarred" | "Tool Call";
 	created_on: string;
 };
 
@@ -77,15 +99,6 @@ export async function getProject(projectId: string): Promise<OrcaProject> {
 	return fetchOrcaJson<OrcaProject>(`/projects/${projectId}`);
 }
 
-export async function listSessions(projectId: string): Promise<OrcaSession[]> {
-	return fetchOrcaJson<OrcaSession[]>(`/projects/${projectId}/sessions`);
-}
-
-export async function getSessionMessages(
-	projectId: string,
-	sessionId: number
-): Promise<OrcaSessionMessage[]> {
-	return fetchOrcaJson<OrcaSessionMessage[]>(
-		`/projects/${projectId}/sessions/${sessionId}/messages`
-	);
+export async function listPlans(projectId: string): Promise<OrcaPlan[]> {
+	return fetchOrcaJson<OrcaPlan[]>(`/projects/${projectId}/plans`);
 }

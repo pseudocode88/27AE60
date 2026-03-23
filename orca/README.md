@@ -6,6 +6,7 @@ In Phase 1, it provides:
 
 - Install/bootstrap routine for local data + SQLite DB
 - Project lifecycle API: create, list, get
+- Plan session API with per-project `plans.db`
 
 ## Tech Stack
 
@@ -49,3 +50,4 @@ pnpm start
 Detailed project module and API docs are in:
 
 - `docs/project.md`
+- `docs/plan.md`

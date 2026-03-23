@@ -8,6 +8,7 @@ All persistent state is under `DATA_DIR`:
 /data
 ├── orca.db
 └── /<project_id>/
+    ├── plans.db
     ├── ticket.db
     └── /tickets/
 ```

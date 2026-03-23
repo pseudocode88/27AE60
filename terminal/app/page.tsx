@@ -48,7 +48,11 @@ export default async function HomePage() {
 					) : null}
 
 					{projects.map((project) => (
-						<article key={project.project_id} className="project-card">
+						<Link
+							key={project.project_id}
+							href={`/projects/${project.project_id}/plans`}
+							className="project-card"
+						>
 							<div className="project-card__content">
 								<h2>{project.name}</h2>
 								<p>{project.description}</p>
@@ -70,7 +74,7 @@ export default async function HomePage() {
 									/>
 								</svg>
 							</span>
-						</article>
+						</Link>
 					))}
 				</div>
 			</section>

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { getConfig } from "./config.js";
-import { projectRoutes } from "./project/project.routes.js";
+import { projectRoutes } from "./routes/project.routes.js";
 
 const app = new Hono();
 

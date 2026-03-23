@@ -6,6 +6,7 @@ import {
 	ensureProjectDataDirectory,
 	ensureProjectDirectory
 } from "./project.filesystem.js";
+import { ensurePlansDb } from "../plan/plan.db.js";
 import {
 	deleteProject,
 	deleteProjectByProjectId as deleteProjectRowByProjectId,
@@ -36,6 +37,7 @@ export function createProject(rawInput: Partial<CreateProjectInput>): Project {
 	try {
 		ensureProjectDirectory(projectCodeRoot);
 		ensureProjectDataDirectory(projectId);
+		ensurePlansDb(projectId);
 		return inserted;
 	} catch (error) {
 		deleteProject(projectId);
