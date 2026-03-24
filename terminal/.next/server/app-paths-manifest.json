@@ -1,9 +1,1 @@
-{
-  "/api/projects/[id]/plans/[planId]/session/route": "app/api/projects/[id]/plans/[planId]/session/route.js",
-  "/api/projects/[id]/plans/[planId]/document/route": "app/api/projects/[id]/plans/[planId]/document/route.js",
-  "/api/projects/[id]/plans/[planId]/conversation/route": "app/api/projects/[id]/plans/[planId]/conversation/route.js",
-  "/page": "app/page.js",
-  "/projects/[id]/plans/page": "app/projects/[id]/plans/page.js",
-  "/create/page": "app/create/page.js",
-  "/projects/[id]/plans/[planId]/page": "app/projects/[id]/plans/[planId]/page.js"
-}
+{}
