@@ -108,6 +108,36 @@ export function listConversationHistory(projectId, publicPlanId, sortOrder) {
         `)
         .all(plan.id));
 }
+export function insertConversationMessage(projectId, publicPlanId, input) {
+    return withPlansDb(projectId, (db) => {
+        const selectPlanStatement = db.prepare(`
+      SELECT id, plan_id, name, status, created_on, modified_on
+      FROM plan_index
+      WHERE plan_id = ?
+      LIMIT 1
+      `);
+        const insertMessageStatement = db.prepare(`
+      INSERT INTO plan_conversation_history (plan_id, message, "from", created_on)
+      VALUES (?, ?, ?, ?)
+      `);
+        const selectMessageStatement = db.prepare(`
+      SELECT id, plan_id, message, "from", created_on
+      FROM plan_conversation_history
+      WHERE id = ?
+      LIMIT 1
+      `);
+        const tx = db.transaction(() => {
+            const plan = selectPlanStatement.get(publicPlanId);
+            if (!plan) {
+                throw new PlanServiceError(404, "Plan not found");
+            }
+            const result = insertMessageStatement.run(plan.id, input.message, input.from, input.createdOn);
+            const messageId = Number(result.lastInsertRowid);
+            return selectMessageStatement.get(messageId);
+        });
+        return tx();
+    });
+}
 export function updatePlanDocument(projectId, publicPlanId, input, modifiedOn) {
     return withPlansDb(projectId, (db) => {
         const selectPlanStatement = db.prepare(`

@@ -51,6 +51,19 @@ export type OrcaPlanConversationEntry = {
 	created_on: string;
 };
 
+export type OrcaPlanSessionToolCall = {
+	name: string;
+	input: Record<string, unknown>;
+	output: Record<string, unknown>;
+};
+
+export type OrcaPlanSessionResponse = {
+	plan_id: string;
+	message: string;
+	from: "Jarred";
+	tool_calls: OrcaPlanSessionToolCall[];
+};
+
 type OrcaErrorBody = {
 	error?: string;
 };
@@ -101,4 +114,37 @@ export async function getProject(projectId: string): Promise<OrcaProject> {
 
 export async function listPlans(projectId: string): Promise<OrcaPlan[]> {
 	return fetchOrcaJson<OrcaPlan[]>(`/projects/${projectId}/plans`);
+}
+
+export async function getPlan(
+	projectId: string,
+	planId: string
+): Promise<OrcaPlan> {
+	const plans = await listPlans(projectId);
+	const plan = plans.find((entry) => entry.plan_id === planId);
+
+	if (!plan) {
+		throw new Error("Plan not found");
+	}
+
+	return plan;
+}
+
+export async function getPlanDocument(
+	projectId: string,
+	planId: string
+): Promise<OrcaPlanDocument> {
+	return fetchOrcaJson<OrcaPlanDocument>(
+		`/projects/${projectId}/plans/${planId}/document`
+	);
+}
+
+export async function getPlanConversation(
+	projectId: string,
+	planId: string,
+	sort: "asc" | "desc" = "asc"
+): Promise<OrcaPlanConversationEntry[]> {
+	return fetchOrcaJson<OrcaPlanConversationEntry[]>(
+		`/projects/${projectId}/plans/${planId}/conversation?sort=${sort}`
+	);
 }

@@ -1,0 +1,110 @@
+.sidebar {
+  width: var(--project-sidebar-width);
+  flex: 0 0 var(--project-sidebar-width);
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-height: 100%;
+  border-right: 1px solid var(--border);
+  background: #fafafa;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 32px;
+  flex-shrink: 0;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  color: #808080;
+  font-family: "HK Grotesk", "Hanken Grotesk", system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.backIcon {
+  width: 19px;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.summary {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.summary h1 {
+  margin: 0;
+  color: #555555;
+  font-family: "Advercase", system-ui, sans-serif;
+  font-size: 18px;
+  line-height: 25.2px;
+  font-weight: 400;
+}
+
+.summary p {
+  margin: 0;
+  color: #808080;
+  font-family: "HK Grotesk", "Hanken Grotesk", system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 16.8px;
+  letter-spacing: 0;
+}
+
+.nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.navLink,
+.navItem {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  border-radius: 6px;
+  padding: 10px 16px;
+  color: #555555;
+  font-family: "HK Grotesk", "Hanken Grotesk", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 16px;
+  font-weight: 600;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.navLink:hover {
+  background: rgba(230, 236, 247, 0.45);
+}
+
+.navLinkActive {
+  background: #e6ecf7;
+  color: #123cf0;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    width: 100%;
+    flex-basis: auto;
+  }
+
+  .details,
+  .nav {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}

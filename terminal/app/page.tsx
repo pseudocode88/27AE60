@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { listProjects, type OrcaProject } from "../lib/orca";
+import { ButtonLink } from "../components/button";
 
 export const dynamic = "force-dynamic";
 
@@ -23,9 +25,7 @@ export default async function HomePage() {
 						<h1>Projects</h1>
 						<p>List of all projects connect with Orca</p>
 					</div>
-					<Link href="/create" className="paper-button paper-button--primary">
-						Create
-					</Link>
+					<ButtonLink href="/create">Create</ButtonLink>
 				</header>
 
 				<div className="project-list" aria-live="polite">
@@ -58,21 +58,7 @@ export default async function HomePage() {
 								<p>{project.description}</p>
 							</div>
 							<span className="project-card__chevron" aria-hidden="true">
-								<svg
-									width="24"
-									height="24"
-									viewBox="0 0 24 24"
-									fill="none"
-									xmlns="http://www.w3.org/2000/svg"
-								>
-									<path
-										d="m9 18 6-6-6-6"
-										stroke="currentColor"
-										strokeWidth="2"
-										strokeLinecap="round"
-										strokeLinejoin="round"
-									/>
-								</svg>
+								<ChevronRight size={24} strokeWidth={2} />
 							</span>
 						</Link>
 					))}

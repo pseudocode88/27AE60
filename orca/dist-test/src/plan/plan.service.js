@@ -1,6 +1,6 @@
 import { ensureProjectDataDirectory } from "../project/project.filesystem.js";
 import { ensureProjectExists } from "../project/project.repository.js";
-import { getPlanDocument as getPlanDocumentRow, getPlanSection as getPlanSectionRow, insertPlan, listConversationHistory as listConversationHistoryRows, listPlans as listPlanRows, updatePlanDocument as updatePlanDocumentRow, updatePlanStatus as updatePlanStatusRow } from "./plan.repository.js";
+import { getPlanDocument as getPlanDocumentRow, getPlanSection as getPlanSectionRow, insertConversationMessage as insertConversationMessageRow, insertPlan, listConversationHistory as listConversationHistoryRows, listPlans as listPlanRows, updatePlanDocument as updatePlanDocumentRow, updatePlanStatus as updatePlanStatusRow } from "./plan.repository.js";
 import { parsePlanSectionKey, parsePlanStatus, parseSortOrder, validateCreatePlanInput, validateUpdatePlanDocumentInput } from "./plan.validation.js";
 export { toHttpError } from "./plan.errors.js";
 function normalizeProjectId(projectId) {
@@ -39,6 +39,21 @@ export function updatePlanStatus(projectId, publicPlanId, rawInput) {
 export function listConversationHistory(projectId, publicPlanId, sort) {
     const normalizedProjectId = ensurePlanProjectContext(projectId);
     return listConversationHistoryRows(normalizedProjectId, publicPlanId.toUpperCase(), parseSortOrder(sort));
+}
+export function addConversationMessage(projectId, publicPlanId, rawInput) {
+    const normalizedProjectId = ensurePlanProjectContext(projectId);
+    const message = rawInput.message?.trim();
+    if (!message) {
+        throw new Error("Missing required field: message");
+    }
+    if (!rawInput.from) {
+        throw new Error("Missing required field: from");
+    }
+    return insertConversationMessageRow(normalizedProjectId, publicPlanId.toUpperCase(), {
+        message,
+        from: rawInput.from,
+        createdOn: rawInput.created_on ?? new Date().toISOString()
+    });
 }
 export function updatePlanDocument(projectId, publicPlanId, rawInput) {
     const normalizedProjectId = ensurePlanProjectContext(projectId);

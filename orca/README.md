@@ -6,7 +6,7 @@ In Phase 1, it provides:
 
 - Install/bootstrap routine for local data + SQLite DB
 - Project lifecycle API: create, list, get
-- Plan session API with per-project `plans.db`
+- Plan document + session API with per-project `plans.db`
 
 ## Tech Stack
 
@@ -28,6 +28,17 @@ CLAUDE_BIN=
 ```
 
 `CLAUDE_BIN` is optional. Set it to an absolute path (for example `/opt/homebrew/bin/claude`) if the server process cannot find `claude` via `PATH`.
+
+## CLI Adapters
+
+The adapter layer lives in `src/adapter` and resolves `claude` and `codex` from `PATH` using `which`, falling back to the bare command name if needed.
+
+Default arguments:
+
+- `claude --dangerously-skip-permissions -p <message>`
+- `codex exec --dangerously-bypass-approvals-and-sandbox --json <message>`
+
+Each adapter returns trimmed `stdout` to the caller. Non-zero exits and timeouts are surfaced as errors.
 
 ## Install and Run
 

@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { createPlan, getPlanDocument, getPlanSection, listConversationHistory, listPlans, toHttpError, updatePlanDocument, updatePlanStatus } from "../plan/plan.service.js";
+import { runPlanSession } from "../session/plan-session.service.js";
 export const planRoutes = new Hono();
 function getRequiredParam(c, name) {
     const value = c.req.param(name);
@@ -58,6 +59,16 @@ planRoutes.patch("/:plan_id/status", async (c) => {
 planRoutes.get("/:plan_id/conversation", (c) => {
     try {
         return c.json(listConversationHistory(getRequiredParam(c, "project_id"), getRequiredParam(c, "plan_id"), c.req.query("sort")), 200);
+    }
+    catch (error) {
+        const httpError = toHttpError(error);
+        return c.json({ error: httpError.message }, httpError.status);
+    }
+});
+planRoutes.post("/:plan_id/session", async (c) => {
+    try {
+        const body = await c.req.json();
+        return c.json(await runPlanSession(getRequiredParam(c, "project_id"), getRequiredParam(c, "plan_id"), body), 200);
     }
     catch (error) {
         const httpError = toHttpError(error);

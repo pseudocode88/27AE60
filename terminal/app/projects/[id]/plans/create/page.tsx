@@ -1,5 +1,5 @@
-import { PlanCreateForm } from "../../../../../components/plan-create-form";
-import { ProjectShell } from "../../../../../components/project-shell";
+import { PlanCreateForm } from "../../../../pages/plan-create-form";
+import { ProjectShell } from "../../../../pages/project-shell";
 import { getProject } from "../../../../../lib/orca";
 
 export const dynamic = "force-dynamic";

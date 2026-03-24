@@ -1,4 +1,4 @@
-import { ProjectCreateForm } from "../../components/project-create-form";
+import { ProjectCreateForm } from "../pages/project-create-form";
 
 export const dynamic = "force-dynamic";
 

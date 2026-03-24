@@ -4,6 +4,7 @@ import { toHttpError } from "./plan.errors.js";
 import {
 	getPlanDocument as getPlanDocumentRow,
 	getPlanSection as getPlanSectionRow,
+	insertConversationMessage as insertConversationMessageRow,
 	insertPlan,
 	listConversationHistory as listConversationHistoryRows,
 	listPlans as listPlanRows,
@@ -100,6 +101,33 @@ export function listConversationHistory(
 		publicPlanId.toUpperCase(),
 		parseSortOrder(sort)
 	);
+}
+
+export function addConversationMessage(
+	projectId: string,
+	publicPlanId: string,
+	rawInput: {
+		message?: string;
+		from?: PlanConversationMessage["from"];
+		created_on?: string;
+	}
+): PlanConversationMessage {
+	const normalizedProjectId = ensurePlanProjectContext(projectId);
+	const message = rawInput.message?.trim();
+
+	if (!message) {
+		throw new Error("Missing required field: message");
+	}
+
+	if (!rawInput.from) {
+		throw new Error("Missing required field: from");
+	}
+
+	return insertConversationMessageRow(normalizedProjectId, publicPlanId.toUpperCase(), {
+		message,
+		from: rawInput.from,
+		createdOn: rawInput.created_on ?? new Date().toISOString()
+	});
 }
 
 export function updatePlanDocument(

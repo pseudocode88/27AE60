@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { ProjectShell } from "../../../../components/project-shell";
-import { getProject, listPlans } from "../../../../lib/orca";
+import { ChevronRight } from "lucide-react";
+import { ProjectShell } from "../../../pages/project-shell";
+import { getPlanDocument, getProject, listPlans } from "../../../../lib/orca";
+import { ButtonLink } from "../../../../components/button";
 import {
 	getPlanStatusClassName,
 	getPlanStatusLabel,
@@ -42,6 +44,22 @@ export default async function PlansPage({
 			activeFilter === "all"
 				? plans
 				: plans.filter((plan) => plan.status === activeFilter);
+		const visiblePlansWithGoals = await Promise.all(
+			visiblePlans.map(async (plan) => {
+				try {
+					const document = await getPlanDocument(id, plan.plan_id);
+					return {
+						...plan,
+						goal: document.goal
+					};
+				} catch {
+					return {
+						...plan,
+						goal: ""
+					};
+				}
+			})
+		);
 
 		return (
 			<ProjectShell project={project} activeSection="plans">
@@ -50,12 +68,9 @@ export default async function PlansPage({
 						<h2>Plans</h2>
 						<p>List of all projects connect with Orca</p>
 					</div>
-					<Link
-						href={`/projects/${project.project_id}/plans/create`}
-						className="paper-button paper-button--primary paper-button--compact"
-					>
+					<ButtonLink href={`/projects/${project.project_id}/plans/create`}>
 						Create
-					</Link>
+					</ButtonLink>
 				</section>
 
 				<nav className="plan-filters" aria-label="Plan filters">
@@ -86,11 +101,20 @@ export default async function PlansPage({
 							<p>Create your first development plan</p>
 						</article>
 					) : (
-						visiblePlans.map((plan) => (
-							<article key={plan.id} className="plan-row">
+						visiblePlansWithGoals.map((plan) => (
+							<Link
+								key={plan.id}
+								href={`/projects/${project.project_id}/plans/${plan.plan_id}`}
+								className="plan-row"
+							>
 								<div className="plan-row__content">
 									<strong>{plan.plan_id}</strong>
-									<span>{plan.name}</span>
+									<div className="plan-row__text">
+										<span className="plan-row__name">{plan.name}</span>
+										{plan.goal?.trim() ? (
+											<p className="plan-row__goal">{plan.goal}</p>
+										) : null}
+									</div>
 								</div>
 								<div className="plan-row__meta">
 									<em
@@ -100,23 +124,9 @@ export default async function PlansPage({
 									</em>
 								</div>
 								<span className="project-card__chevron" aria-hidden="true">
-									<svg
-										width="24"
-										height="24"
-										viewBox="0 0 24 24"
-										fill="none"
-										xmlns="http://www.w3.org/2000/svg"
-									>
-										<path
-											d="m9 18 6-6-6-6"
-											stroke="currentColor"
-											strokeWidth="2"
-											strokeLinecap="round"
-											strokeLinejoin="round"
-										/>
-									</svg>
+									<ChevronRight size={24} strokeWidth={2} />
 								</span>
-							</article>
+							</Link>
 						))
 					)}
 				</section>

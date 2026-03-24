@@ -61,6 +61,7 @@ Base URL: `http://localhost:3000/projects/:project_id/plans`
 - `GET /:plan_id/document/:section_id`
 - `PATCH /:plan_id/status`
 - `GET /:plan_id/conversation`
+- `POST /:plan_id/session`
 - `PATCH /:plan_id/document`
 
 ### `POST /`
@@ -212,6 +213,54 @@ Success (`200`):
 Errors:
 
 - `400` `{ "error": "sort must be 'asc' or 'desc'" }`
+
+### `POST /:plan_id/session`
+
+Run a plan chat turn for Jarred. The server stores the human message, calls Claude with the built Jarred context, executes any returned tool calls, stores tool output, and returns the final Jarred reply for the UI.
+
+Request:
+
+```json
+{
+  "message": "We need a session module for plans."
+}
+```
+
+Optional fields:
+
+- `skill`: `planner` (default) or `ticket-writer`
+
+Success (`200`):
+
+```json
+{
+  "plan_id": "PL1",
+  "message": "What is the core user outcome for this session flow?",
+  "from": "Jarred",
+  "tool_calls": [
+    {
+      "name": "update_plan_section",
+      "input": {
+        "project_id": "AUTHRF",
+        "plan_id": "PL1",
+        "section": "goal",
+        "content": "Support guided planning."
+      },
+      "output": {
+        "status": "ok",
+        "plan_id": "PL1",
+        "section": "goal"
+      }
+    }
+  ]
+}
+```
+
+Errors:
+
+- `400` `{ "error": "Missing required field: message" }`
+- `400` `{ "error": "skill must be 'planner' or 'ticket-writer'" }`
+- `404` `{ "error": "Plan not found" }`
 
 ### `PATCH /:plan_id/document`
 

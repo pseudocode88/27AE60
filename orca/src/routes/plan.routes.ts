@@ -9,6 +9,7 @@ import {
 	updatePlanDocument,
 	updatePlanStatus
 } from "../plan/plan.service.js";
+import { runPlanSession } from "../session/plan-session.service.js";
 
 export const planRoutes = new Hono();
 
@@ -92,6 +93,23 @@ planRoutes.get("/:plan_id/conversation", (c) => {
 				getRequiredParam(c, "project_id"),
 				getRequiredParam(c, "plan_id"),
 				c.req.query("sort")
+			),
+			200
+		);
+	} catch (error) {
+		const httpError = toHttpError(error);
+		return c.json({ error: httpError.message }, httpError.status as 400 | 404 | 500);
+	}
+});
+
+planRoutes.post("/:plan_id/session", async (c) => {
+	try {
+		const body = await c.req.json();
+		return c.json(
+			await runPlanSession(
+				getRequiredParam(c, "project_id"),
+				getRequiredParam(c, "plan_id"),
+				body
 			),
 			200
 		);

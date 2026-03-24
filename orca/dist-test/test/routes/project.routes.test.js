@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import { Hono } from "hono";
 import { projectRoutes } from "../../src/routes/project.routes.js";
@@ -59,6 +61,59 @@ test("project routes handle project CRUD and nested plan endpoints", async () =>
         const conversationResponse = await app.request(`http://localhost/projects/${created.project_id}/plans/${createdPlan.plan_id}/conversation?sort=desc`);
         assert.equal(conversationResponse.status, 200);
         assert.deepEqual(await readJson(conversationResponse), []);
+        const previousClaudeBin = process.env.CLAUDE_BIN;
+        const stubDir = path.join(env.rootDir, "bin");
+        const stubBin = path.join(stubDir, "claude");
+        const callCountFile = path.join(stubDir, "call-count");
+        fs.mkdirSync(stubDir, { recursive: true });
+        fs.writeFileSync(stubBin, [
+            "#!/bin/sh",
+            `COUNT_FILE="${callCountFile}"`,
+            "COUNT=0",
+            "if [ -f \"$COUNT_FILE\" ]; then",
+            "  COUNT=$(cat \"$COUNT_FILE\")",
+            "fi",
+            "COUNT=$((COUNT + 1))",
+            "printf '%s' \"$COUNT\" > \"$COUNT_FILE\"",
+            "if [ \"$COUNT\" -eq 1 ]; then",
+            "  cat <<'EOF'",
+            "<tool-call>",
+            '{"tool":"update_plan_section","input":{"section":"goal","content":"Route session goal"}}',
+            "</tool-call>",
+            "EOF",
+            "else",
+            "  printf '%s' 'Route session reply'",
+            "fi"
+        ].join("\n"), { mode: 0o755 });
+        process.env.CLAUDE_BIN = stubBin;
+        try {
+            const sessionResponse = await app.request(`http://localhost/projects/${created.project_id}/plans/${createdPlan.plan_id}/session`, {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ message: "Plan this session route." })
+            });
+            assert.equal(sessionResponse.status, 200);
+            const sessionPayload = await readJson(sessionResponse);
+            assert.equal(sessionPayload.plan_id, createdPlan.plan_id);
+            assert.equal(sessionPayload.message, "Route session reply");
+            assert.equal(sessionPayload.from, "Jarred");
+            assert.equal(sessionPayload.tool_calls.length, 1);
+            assert.equal(sessionPayload.tool_calls[0]?.name, "update_plan_section");
+            assert.deepEqual(sessionPayload.tool_calls[0]?.input, {
+                project_id: created.project_id,
+                plan_id: createdPlan.plan_id,
+                section: "goal",
+                content: "Route session goal"
+            });
+        }
+        finally {
+            if (previousClaudeBin === undefined) {
+                delete process.env.CLAUDE_BIN;
+            }
+            else {
+                process.env.CLAUDE_BIN = previousClaudeBin;
+            }
+        }
         const deleteResponse = await app.request(`http://localhost/projects/${created.project_id}`, {
             method: "DELETE"
         });

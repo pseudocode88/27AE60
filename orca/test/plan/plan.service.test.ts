@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import Database from "better-sqlite3";
-import { getPlansDbPath } from "../../src/plan/plan.db.js";
 import { PlanServiceError, toHttpError as toPlanHttpError } from "../../src/plan/plan.errors.js";
 import {
+	addConversationMessage,
 	createPlan,
 	getPlanDocument,
 	getPlanSection,
@@ -34,24 +33,16 @@ test("plan service manages plans using normalized ids and validated input", () =
 		});
 		assert.equal(updated.goal, "Ship it");
 
-		const plansDb = new Database(getPlansDbPath(project.project_id));
-		try {
-			const numericPlan = plansDb
-				.prepare("SELECT id FROM plan_index WHERE plan_id = ?")
-				.get(plan.plan_id) as { id: number };
-			plansDb
-				.prepare(
-					'INSERT INTO plan_conversation_history (plan_id, message, "from", created_on) VALUES (?, ?, ?, ?)'
-				)
-				.run(numericPlan.id, "First", "Human", "2026-03-23T01:00:00.000Z");
-			plansDb
-				.prepare(
-					'INSERT INTO plan_conversation_history (plan_id, message, "from", created_on) VALUES (?, ?, ?, ?)'
-				)
-				.run(numericPlan.id, "Second", "Tool Call", "2026-03-23T02:00:00.000Z");
-		} finally {
-			plansDb.close();
-		}
+		addConversationMessage(project.project_id, plan.plan_id, {
+			message: "First",
+			from: "Human",
+			created_on: "2026-03-23T01:00:00.000Z"
+		});
+		addConversationMessage(project.project_id, plan.plan_id, {
+			message: "Second",
+			from: "Tool Call",
+			created_on: "2026-03-23T02:00:00.000Z"
+		});
 
 		assert.deepEqual(listPlans(project.project_id).map((entry) => entry.plan_id), ["PL1"]);
 		assert.equal(getPlanDocument(project.project_id, "pl1").acceptance, "- [ ] Works");
