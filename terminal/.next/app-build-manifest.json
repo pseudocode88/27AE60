@@ -35,6 +35,21 @@
       "static/chunks/main-app.js",
       "static/css/app/projects/[id]/plans/[planId]/page.css",
       "static/chunks/app/projects/[id]/plans/[planId]/page.js"
+    ],
+    "/api/projects/[id]/plans/[planId]/session/route": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/api/projects/[id]/plans/[planId]/session/route.js"
+    ],
+    "/api/projects/[id]/plans/[planId]/document/route": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/api/projects/[id]/plans/[planId]/document/route.js"
+    ],
+    "/api/projects/[id]/plans/[planId]/conversation/route": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/api/projects/[id]/plans/[planId]/conversation/route.js"
     ]
   }
 }

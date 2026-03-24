@@ -1,8 +1,10 @@
 import { Hono } from "hono";
 import { planRoutes } from "./plan.routes.js";
+import { ticketRoutes } from "./ticket.routes.js";
 import { createProject, deleteProjectByProjectId, getProjectByProjectId, listProjects, toHttpError } from "../project/project.service.js";
 export const projectRoutes = new Hono();
 projectRoutes.route("/:project_id/plans", planRoutes);
+projectRoutes.route("/:project_id/tickets", ticketRoutes);
 projectRoutes.get("/", (c) => {
     try {
         const status = c.req.query("status");

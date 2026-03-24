@@ -40,11 +40,11 @@ Open with: `"Here's how I'd break this into tickets:"`
 Reply 'confirm' to commit, or tell me what to change.
 ```
 
-Re-present if user requests changes. On "confirm": call `create_tickets`.
+Re-present if user requests changes. On "confirm": call `create_tickets`. Once tickets are created successfully, call `dev_ready_plan`.
 
 ## Done
 
-Reply: `"Done. {N} tickets created. Pipeline will start automatically."` Then stop. On failure: report error, offer retry.
+Reply: `"Done. {N} tickets created. Pipeline will start automatically."` Then stop, but only after `dev_ready_plan` succeeds. On failure: report error, offer retry.
 
 ## Story type formats (for `description` field)
 

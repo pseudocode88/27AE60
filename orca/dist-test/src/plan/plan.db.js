@@ -35,6 +35,33 @@ CREATE TABLE IF NOT EXISTS plan_conversation_history (
   FOREIGN KEY(plan_id) REFERENCES plan_index(id) ON DELETE CASCADE
 );
 `;
+const TICKETS_SCHEMA = `
+CREATE TABLE IF NOT EXISTS tickets (
+  id TEXT PRIMARY KEY,
+  plan_id TEXT NOT NULL,
+  project_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL,
+  story_type TEXT NOT NULL CHECK(story_type IN ('user_story', 'technical_story', 'design_story')),
+  priority TEXT NOT NULL CHECK(priority IN ('low', 'medium', 'high')),
+  status TEXT NOT NULL DEFAULT 'todo' CHECK(status IN ('todo', 'in-progress', 'review', 'done')),
+  acceptance_criteria TEXT NOT NULL,
+  implementation_notes TEXT NOT NULL,
+  blocked_by TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY(plan_id) REFERENCES plan_index(plan_id) ON DELETE CASCADE
+);
+`;
+const TICKETS_PLAN_INDEX = `
+CREATE INDEX IF NOT EXISTS idx_tickets_plan ON tickets(plan_id);
+`;
+const TICKETS_PROJECT_INDEX = `
+CREATE INDEX IF NOT EXISTS idx_tickets_project ON tickets(project_id);
+`;
+const TICKETS_STATUS_INDEX = `
+CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);
+`;
 export function getPlansDbPath(projectId) {
     return path.join(buildProjectDataRoot(projectId), "plans.db");
 }
@@ -61,6 +88,10 @@ export function ensurePlansDbSchema(db) {
     db.exec(PLAN_INDEX_SCHEMA);
     db.exec(PLAN_DOCUMENT_SCHEMA);
     db.exec(PLAN_CONVERSATION_SCHEMA);
+    db.exec(TICKETS_SCHEMA);
+    db.exec(TICKETS_PLAN_INDEX);
+    db.exec(TICKETS_PROJECT_INDEX);
+    db.exec(TICKETS_STATUS_INDEX);
     const rows = db
         .prepare("SELECT id FROM plan_index WHERE plan_id IS NULL OR plan_id = ''")
         .all();

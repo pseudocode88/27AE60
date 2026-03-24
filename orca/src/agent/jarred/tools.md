@@ -83,6 +83,29 @@ Mark the plan as approved. Locks the plan — no further section updates are pos
 
 ---
 
+## `dev_ready_plan`
+Mark the plan as ready for development.
+
+**When to call:** When the human operator explicitly indicates the plan is ready to hand off to development.
+
+**Input:**
+```json
+{
+  "plan_id": "string"
+}
+```
+
+**Returns:**
+```json
+{
+  "status": "ok",
+  "plan_id": "string",
+  "updated_at": "string (ISO timestamp)"
+}
+```
+
+---
+
 ## `create_tickets`
 Commit the full ticket batch to Orca. Call once, after the human operator confirms the dependency graph.
 
