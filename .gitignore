@@ -2,8 +2,8 @@
 node_modules/
 
 # Build output
-dist/
-dist-text/
+orca/dist/
+orca/dist-test/
 
 # Environment
 .env
