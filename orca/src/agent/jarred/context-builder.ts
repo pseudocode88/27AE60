@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { listPlans, getPlanDocument, listConversationHistory } from "../../plan/plan.service.js";
 import type { PlanConversationMessage, PlanSectionKey } from "../../plan/plan.types.js";
 
-export type JarredSkill = "planner" | "ticket-writer";
+export type JarredSkill = "planner";
 
 export type BuildJarredContextInput = {
 	project_id: string;
@@ -16,12 +16,14 @@ const SECTION_ORDER: PlanSectionKey[] = [
 	"scope",
 	"features",
 	"technical",
-	"acceptance"
+	"acceptance",
+	"tickets",
+	"assignee",
+	"reviewer"
 ];
 
 const SKILL_FILE_BY_NAME: Record<JarredSkill, URL> = {
-	planner: new URL("../skills/skill-planner.md", import.meta.url),
-	"ticket-writer": new URL("../skills/skill-ticket-writer.md", import.meta.url)
+	planner: new URL("../skills/skill-planner.md", import.meta.url)
 };
 
 const PERSONA_FILE = new URL("./persona.md", import.meta.url);

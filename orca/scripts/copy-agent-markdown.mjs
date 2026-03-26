@@ -7,8 +7,7 @@ const outputRoot = process.argv[2] ?? "dist";
 const copies = [
 	["src/agent/jarred/persona.md", `${outputRoot}/agent/jarred/persona.md`],
 	["src/agent/jarred/tools.md", `${outputRoot}/agent/jarred/tools.md`],
-	["src/agent/skills/skill-planner.md", `${outputRoot}/agent/skills/skill-planner.md`],
-	["src/agent/skills/skill-ticket-writer.md", `${outputRoot}/agent/skills/skill-ticket-writer.md`]
+	["src/agent/skills/skill-planner.md", `${outputRoot}/agent/skills/skill-planner.md`]
 ];
 
 for (const [source, destination] of copies) {

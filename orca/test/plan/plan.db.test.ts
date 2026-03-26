@@ -64,6 +64,74 @@ test("ensurePlansDbSchema creates all plan tables on a blank database", () => {
 					.filter((name) => name.startsWith("plan_")),
 				["plan_conversation_history", "plan_document", "plan_index"]
 			);
+
+			const columns = db
+				.prepare("PRAGMA table_info(plan_document)")
+				.all() as Array<{ name: string }>;
+			assert.equal(columns.some((column) => column.name === "tickets"), true);
+			assert.equal(columns.some((column) => column.name === "assignee"), true);
+			assert.equal(columns.some((column) => column.name === "reviewer"), true);
+		} finally {
+			db.close();
+		}
+	} finally {
+		env.cleanup();
+	}
+});
+
+test("ensurePlansDbSchema migrates legacy plan status constraints", () => {
+	const env = createTestEnvironment("plan-db-status-migration");
+
+	try {
+		const dbPath = path.join(env.dataDir, "plans.db");
+		const db = new Database(dbPath);
+
+		try {
+			db.exec(`
+CREATE TABLE plan_index (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  plan_id TEXT UNIQUE,
+  name TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft', 'plan approved', 'ready for dev')),
+  created_on TEXT NOT NULL,
+  modified_on TEXT NOT NULL
+);
+`);
+			db.exec(`
+CREATE TABLE plan_document (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  plan_id INTEGER NOT NULL UNIQUE,
+  goal TEXT NOT NULL DEFAULT '',
+  scope TEXT NOT NULL DEFAULT '',
+  features TEXT NOT NULL DEFAULT '',
+  technical TEXT NOT NULL DEFAULT '',
+  acceptance TEXT NOT NULL DEFAULT '',
+  tickets TEXT NOT NULL DEFAULT '',
+  assignee TEXT NOT NULL DEFAULT '',
+  reviewer TEXT NOT NULL DEFAULT '',
+  supersedes INTEGER NULL
+);
+`);
+			db.exec(`
+CREATE TABLE plan_conversation_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  plan_id INTEGER NOT NULL,
+  message TEXT NOT NULL,
+  "from" TEXT NOT NULL CHECK("from" IN ('Human', 'Jarred', 'Tool Call')),
+  created_on TEXT NOT NULL
+);
+`);
+			db.prepare(
+				"INSERT INTO plan_index (plan_id, name, status, created_on, modified_on) VALUES (?, ?, ?, ?, ?)"
+			).run("PL1", "Legacy", "draft", "2026-03-23T00:00:00.000Z", "2026-03-23T00:00:00.000Z");
+
+			ensurePlansDbSchema(db);
+
+			db.prepare("UPDATE plan_index SET status = ? WHERE plan_id = ?").run("in review", "PL1");
+			const row = db
+				.prepare("SELECT status FROM plan_index WHERE plan_id = ?")
+				.get("PL1") as { status: string };
+			assert.equal(row.status, "in review");
 		} finally {
 			db.close();
 		}

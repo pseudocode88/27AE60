@@ -30,8 +30,21 @@ export function ChatRollInput({
 		}
 
 		textarea.style.height = "0px";
-		textarea.style.height = `${Math.max(textarea.scrollHeight, 128)}px`;
+		textarea.style.height = `${Math.max(textarea.scrollHeight, 96)}px`;
 	}, [value]);
+
+	useEffect(() => {
+		const textarea = textareaRef.current;
+		if (!textarea) {
+			return;
+		}
+
+		const frameId = window.requestAnimationFrame(() => {
+			textarea.focus({ preventScroll: true });
+		});
+
+		return () => window.cancelAnimationFrame(frameId);
+	}, [isSending]);
 
 	return (
 		<div className={styles.inputWrapper}>
@@ -56,7 +69,8 @@ export function ChatRollInput({
 						}
 					}}
 					placeholder="Let's start brainstorming...."
-					disabled={isSending}
+					readOnly={isSending}
+					aria-busy={isSending}
 					rows={5}
 				/>
 
@@ -73,6 +87,9 @@ export function ChatRollInput({
 						size="md"
 						iconOnly
 						className={styles.sendButton}
+						onMouseDown={(event) => {
+							event.preventDefault();
+						}}
 						onClick={onSend}
 						disabled={isDisabled}
 						isLoading={isSending}

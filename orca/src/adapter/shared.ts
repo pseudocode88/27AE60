@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import chalk from "chalk";
 
 const DEFAULT_TIMEOUT_MS = 120_000;
 const APP_ROOT = findAppRoot(path.dirname(fileURLToPath(import.meta.url)));
@@ -21,6 +22,13 @@ export function getAdapterBinPath(name: AdapterCliName): string {
 	} catch {
 		return name;
 	}
+}
+
+function logAdapterEvent(label: "MESSAGE SUBMIT" | "RESPONSE", content: string): void {
+	const colorize = label === "MESSAGE SUBMIT" ? chalk.green : chalk.yellow;
+	const formatted = `>>>> ${label}\n------------------------------\n${content}`;
+
+	console.log(colorize(formatted));
 }
 
 function findAppRoot(startDir: string): string {
@@ -52,6 +60,8 @@ export async function runAdapterCli(
 
 	const binPath = options.binPath ?? getAdapterBinPath(name);
 	const args = options.args ?? [contextMessage];
+
+	logAdapterEvent("MESSAGE SUBMIT", contextMessage);
 
 	if (options.binPath && !fs.existsSync(binPath)) {
 		throw new Error(`CLI binary not found: ${binPath}`);
@@ -110,7 +120,9 @@ export async function runAdapterCli(
 				return;
 			}
 
-			resolve(stdout.trim());
+			const response = stdout.trim();
+			logAdapterEvent("RESPONSE", response);
+			resolve(response);
 		});
 	});
 }

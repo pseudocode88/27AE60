@@ -4,6 +4,7 @@ import {
 	buildJarredContext,
 	type JarredSkill
 } from "../agent/jarred/context-builder.js";
+import { PlanServiceError } from "../plan/plan.errors.js";
 import { addConversationMessage } from "../plan/plan.service.js";
 import { getProjectByProjectId } from "../project/project.service.js";
 import type {
@@ -41,77 +42,85 @@ export async function runPlanSession(
 	rawInput: Partial<RunPlanSessionInput>,
 	dependencies: PlanSessionDependencies = {}
 ): Promise<RunPlanSessionResult> {
-	const normalizedProjectId = projectId.toUpperCase();
-	const normalizedPlanId = planId.toUpperCase();
-	const input = validateRunPlanSessionInput(rawInput);
-	const toolCalls: PlanSessionToolCall[] = [];
-	const project = getProjectByProjectId(normalizedProjectId);
-	const callAgent =
-		dependencies.callAgent ??
-		((contextMessage: string, options: { cwd: string }) =>
-			callClaude(contextMessage, {
-				cwd: options.cwd,
-				binPath: process.env.CLAUDE_BIN || undefined
-			}));
-	const now = dependencies.now ?? (() => new Date().toISOString());
-	const maxToolCalls = dependencies.maxToolCalls ?? DEFAULT_MAX_TOOL_CALLS;
+	try {
+		const normalizedProjectId = projectId.toUpperCase();
+		const normalizedPlanId = planId.toUpperCase();
+		const input = validateRunPlanSessionInput(rawInput);
+		const toolCalls: PlanSessionToolCall[] = [];
+		const project = getProjectByProjectId(normalizedProjectId);
+		const callAgent =
+			dependencies.callAgent ??
+			((contextMessage: string, options: { cwd: string }) =>
+				callClaude(contextMessage, {
+					cwd: options.cwd,
+					binPath: process.env.CLAUDE_BIN || undefined
+				}));
+		const now = dependencies.now ?? (() => new Date().toISOString());
+		const maxToolCalls = dependencies.maxToolCalls ?? DEFAULT_MAX_TOOL_CALLS;
 
-	addConversationMessage(normalizedProjectId, normalizedPlanId, {
-		message: input.message,
-		from: "Human",
-		created_on: now()
-	});
-
-	let nextMessage = input.message;
-
-	for (let toolCallCount = 0; toolCallCount <= maxToolCalls; toolCallCount += 1) {
-		const contextMessage = buildJarredContext({
-			project_id: normalizedProjectId,
-			plan_id: normalizedPlanId,
-			skill: input.skill,
-			message: nextMessage
-		});
-		const agentResponse = (
-			await callAgent(contextMessage, { cwd: project.working_directory })
-		).trim();
-		const parsedToolCall = parseToolCall(agentResponse);
-
-		if (!parsedToolCall) {
-			addConversationMessage(normalizedProjectId, normalizedPlanId, {
-				message: agentResponse,
-				from: "Jarred",
-				created_on: now()
-			});
-
-			return {
-				plan_id: normalizedPlanId,
-				message: agentResponse,
-				from: "Jarred",
-				tool_calls: toolCalls
-			};
-		}
-
-		if (toolCallCount === maxToolCalls) {
-			throw new Error(`Plan session exceeded ${maxToolCalls} chained tool calls`);
-		}
-
-		const executedToolCall = executeToolCall(
-			normalizedProjectId,
-			normalizedPlanId,
-			parsedToolCall
-		);
-
-		toolCalls.push(executedToolCall);
 		addConversationMessage(normalizedProjectId, normalizedPlanId, {
-			message: formatToolCallMessage(executedToolCall),
-			from: "Tool Call",
+			message: input.message,
+			from: "Human",
 			created_on: now()
 		});
 
-		nextMessage = DEFAULT_CONTINUATION_MESSAGE;
-	}
+		let nextMessage = input.message;
+		let executedToolCallCount = 0;
 
-	throw new Error("Plan session did not produce a final response");
+		while (executedToolCallCount <= maxToolCalls) {
+			const contextMessage = buildJarredContext({
+				project_id: normalizedProjectId,
+				plan_id: normalizedPlanId,
+				skill: input.skill,
+				message: nextMessage
+			});
+			const agentResponse = (
+				await callAgent(contextMessage, { cwd: project.working_directory })
+			).trim();
+			const parsedToolCalls = parseToolCalls(agentResponse);
+
+			if (!parsedToolCalls) {
+				addConversationMessage(normalizedProjectId, normalizedPlanId, {
+					message: agentResponse,
+					from: "Jarred",
+					created_on: now()
+				});
+
+				return {
+					plan_id: normalizedPlanId,
+					message: agentResponse,
+					from: "Jarred",
+					tool_calls: toolCalls
+				};
+			}
+
+			if (executedToolCallCount + parsedToolCalls.length > maxToolCalls) {
+				throw new Error(`Plan session exceeded ${maxToolCalls} chained tool calls`);
+			}
+
+			for (const parsedToolCall of parsedToolCalls) {
+				const executedToolCall = executeToolCall(
+					normalizedProjectId,
+					normalizedPlanId,
+					parsedToolCall
+				);
+
+				toolCalls.push(executedToolCall);
+				addConversationMessage(normalizedProjectId, normalizedPlanId, {
+					message: formatToolCallMessage(executedToolCall),
+					from: "Tool Call",
+					created_on: now()
+				});
+			}
+
+			executedToolCallCount += parsedToolCalls.length;
+			nextMessage = DEFAULT_CONTINUATION_MESSAGE;
+		}
+
+		throw new Error("Plan session did not produce a final response");
+	} catch (error) {
+		throw toPlanSessionError(error);
+	}
 }
 
 function validateRunPlanSessionInput(
@@ -125,43 +134,31 @@ function validateRunPlanSessionInput(
 
 	const skill = rawInput.skill ?? DEFAULT_SKILL;
 
-	if (skill !== "planner" && skill !== "ticket-writer") {
-		throw new Error("skill must be 'planner' or 'ticket-writer'");
+	if (skill !== "planner") {
+		throw new Error("skill must be 'planner'");
 	}
 
 	return { message, skill };
 }
 
-function parseToolCall(response: string): ParsedToolCall | null {
+function parseToolCalls(response: string): ParsedToolCall[] | null {
 	const matches = [...response.matchAll(TOOL_CALL_PATTERN)];
 
 	if (matches.length === 0) {
 		return null;
 	}
 
-	if (matches.length > 1) {
-		throw new Error("Jarred returned multiple tool calls in a single response");
-	}
+	return matches.map((match) => parseToolCall(match[1] ?? ""));
+}
 
-	const body = stripOptionalCodeFence(matches[0]?.[1] ?? "").trim();
+function parseToolCall(bodyBlock: string): ParsedToolCall {
+	const body = stripOptionalCodeFence(bodyBlock).trim();
 
 	if (!body) {
 		throw new Error("Jarred returned an empty tool call");
 	}
 
-	let parsed: unknown;
-
-	try {
-		parsed = JSON.parse(body);
-	} catch {
-		throw new Error("Jarred returned an invalid tool call payload");
-	}
-
-	if (!parsed || typeof parsed !== "object") {
-		throw new Error("Jarred returned an invalid tool call payload");
-	}
-
-	const record = parsed as Record<string, unknown>;
+	const record = parseToolCallRecord(body);
 	const rawName = record.tool ?? record.name ?? record.function;
 	const rawInput = record.input ?? record.arguments ?? record.args ?? {};
 
@@ -176,6 +173,53 @@ function parseToolCall(response: string): ParsedToolCall | null {
 	return {
 		name: rawName.trim(),
 		input: { ...(rawInput as Record<string, unknown>) }
+	};
+}
+
+function parseToolCallRecord(body: string): Record<string, unknown> {
+	try {
+		const parsed = JSON.parse(body);
+
+		if (!parsed || typeof parsed !== "object") {
+			throw new Error("Jarred returned an invalid tool call payload");
+		}
+
+		return parsed as Record<string, unknown>;
+	} catch {
+		return parseLabeledToolCall(body);
+	}
+}
+
+function parseLabeledToolCall(body: string): Record<string, unknown> {
+	const toolMatch = body.match(/(?:^|\n)tool:\s*([^\n]+)/u);
+	const inputMatch = body.match(/(?:^|\n)input:\s*([\s\S]*)$/u);
+
+	if (!toolMatch || !inputMatch) {
+		throw new Error("Jarred returned an invalid tool call payload");
+	}
+
+	const toolName = toolMatch[1]?.trim();
+	const inputBody = inputMatch[1]?.trim();
+
+	if (!toolName || !inputBody) {
+		throw new Error("Jarred returned an invalid tool call payload");
+	}
+
+	let input: unknown;
+
+	try {
+		input = JSON.parse(inputBody);
+	} catch {
+		throw new Error("Jarred returned an invalid tool call payload");
+	}
+
+	if (!input || typeof input !== "object" || Array.isArray(input)) {
+		throw new Error("Jarred tool call input must be a JSON object");
+	}
+
+	return {
+		tool: toolName,
+		input
 	};
 }
 
@@ -216,4 +260,34 @@ function formatToolCallMessage(toolCall: PlanSessionToolCall): string {
 		`input: ${JSON.stringify(toolCall.input)}`,
 		`output: ${JSON.stringify(toolCall.output)}`
 	].join("\n");
+}
+
+function toPlanSessionError(error: unknown): Error {
+	if (error instanceof PlanServiceError) {
+		return error;
+	}
+
+	if (!(error instanceof Error)) {
+		return new PlanServiceError(500, "Internal server error");
+	}
+
+	if (/not logged in\b/i.test(error.message) && /\/login\b/i.test(error.message)) {
+		return new PlanServiceError(
+			503,
+			"Claude CLI is not logged in. Run `claude /login` and retry the planning session."
+		);
+	}
+
+	if (/CLI binary not found/i.test(error.message) || /spawn .+ ENOENT/i.test(error.message)) {
+		return new PlanServiceError(
+			503,
+			"Claude CLI is not available. Install it or set `CLAUDE_BIN` to a valid executable."
+		);
+	}
+
+	if (/timed out/i.test(error.message)) {
+		return new PlanServiceError(504, error.message);
+	}
+
+	return error;
 }

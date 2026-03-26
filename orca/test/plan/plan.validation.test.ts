@@ -14,7 +14,13 @@ test("plan validation accepts valid create and update payloads", () => {
 	assert.equal(parsePlanStatus("draft"), "draft");
 	assert.equal(parsePlanStatus("plan approved"), "plan approved");
 	assert.equal(parsePlanStatus("ready for dev"), "ready for dev");
+	assert.equal(parsePlanStatus("in dev"), "in dev");
+	assert.equal(parsePlanStatus("in review"), "in review");
+	assert.equal(parsePlanStatus("done"), "done");
+	assert.equal(parsePlanStatus("on hold"), "on hold");
+	assert.equal(parsePlanStatus("archived"), "archived");
 	assert.equal(parsePlanSectionKey("technical"), "technical");
+	assert.equal(parsePlanSectionKey("tickets"), "tickets");
 	assert.equal(parseSortOrder(undefined), "ASC");
 	assert.equal(parseSortOrder(""), "ASC");
 	assert.equal(parseSortOrder("asc"), "ASC");
@@ -24,11 +30,17 @@ test("plan validation accepts valid create and update payloads", () => {
 		validateUpdatePlanDocumentInput({
 			goal: "Ship the change",
 			technical: "Touch service and route layers",
+			tickets: "### 1. Ticket",
+			assignee: "dev-a",
+			reviewer: "review-a",
 			supersedes: null
 		}),
 		{
 			goal: "Ship the change",
 			technical: "Touch service and route layers",
+			tickets: "### 1. Ticket",
+			assignee: "dev-a",
+			reviewer: "review-a",
 			supersedes: null
 		}
 	);
@@ -42,7 +54,7 @@ test("plan validation rejects malformed values", () => {
 			error.status === 400 &&
 			error.message === "Missing required field: name"
 	);
-	assert.throws(() => parsePlanStatus("active"), /status must be 'draft'/);
+	assert.throws(() => parsePlanStatus("active"), /status must be one of:/);
 	assert.throws(() => parsePlanSectionKey("overview"), /section_id must be one of/);
 	assert.throws(() => parseSortOrder("latest"), /sort must be 'asc' or 'desc'/);
 	assert.throws(

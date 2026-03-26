@@ -4,8 +4,6 @@ import {
 	updatePlanDocument,
 	updatePlanStatus
 } from "../plan/plan.service.js";
-import { createTicketsBatch, listTickets } from "../ticket/ticket.service.js";
-import type { BatchCreateTicketItemInput } from "../ticket/ticket.types.js";
 
 export type AgentProjectContext = {
 	project_id: string;
@@ -23,12 +21,22 @@ export type GetPlanResult = {
 	features: string;
 	technical: string;
 	acceptance: string;
-	done_ticket_titles: string[];
+	tickets: string;
+	assignee: string;
+	reviewer: string;
 };
 
 export type UpdatePlanSectionInput = AgentProjectContext & {
 	plan_id: string;
-	section: "goal" | "scope" | "features" | "technical" | "acceptance";
+	section:
+		| "goal"
+		| "scope"
+		| "features"
+		| "technical"
+		| "acceptance"
+		| "tickets"
+		| "assignee"
+		| "reviewer";
 	content: string;
 };
 
@@ -58,17 +66,6 @@ export type DevReadyPlanResult = {
 	updated_at: string;
 };
 
-export type CreateTicketsInput = AgentProjectContext & {
-	plan_id: string;
-	tickets: BatchCreateTicketItemInput[];
-};
-
-export type CreateTicketsResult = {
-	status: "ok";
-	ticket_ids: string[];
-	dependency_graph: Record<string, string[]>;
-};
-
 function normalizeProjectId(projectId: string): string {
 	return projectId.toUpperCase();
 }
@@ -81,10 +78,6 @@ export function get_plan(input: GetPlanInput): GetPlanResult {
 	const projectId = normalizeProjectId(input.project_id);
 	const planId = normalizePlanId(input.plan_id);
 	const document = getPlanDocument(projectId, planId);
-	const doneTickets = listTickets(projectId, {
-		plan_id: planId,
-		status: "done"
-	});
 
 	return {
 		plan_id: planId,
@@ -94,7 +87,9 @@ export function get_plan(input: GetPlanInput): GetPlanResult {
 		features: document.features,
 		technical: document.technical,
 		acceptance: document.acceptance,
-		done_ticket_titles: doneTickets.tickets.map((ticket) => ticket.title)
+		tickets: document.tickets,
+		assignee: document.assignee,
+		reviewer: document.reviewer
 	};
 }
 
@@ -143,22 +138,6 @@ export function dev_ready_plan(input: DevReadyPlanInput): DevReadyPlanResult {
 	};
 }
 
-export function create_tickets(input: CreateTicketsInput): CreateTicketsResult {
-	const projectId = normalizeProjectId(input.project_id);
-	const planId = normalizePlanId(input.plan_id);
-	const created = createTicketsBatch(projectId, {
-		project_id: projectId,
-		plan_id: planId,
-		tickets: input.tickets
-	});
-
-	return {
-		status: "ok",
-		ticket_ids: created.ticket_ids,
-		dependency_graph: created.dependency_graph
-	};
-}
-
 function getPlanTitle(projectId: string, planId: string): string {
 	const plan = listPlans(projectId).find((entry) => entry.plan_id === planId);
 
@@ -173,6 +152,5 @@ export const agentTools = {
 	get_plan,
 	update_plan_section,
 	approve_plan,
-	dev_ready_plan,
-	create_tickets
+	dev_ready_plan
 } as const;

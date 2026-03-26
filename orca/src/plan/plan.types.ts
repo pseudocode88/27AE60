@@ -1,11 +1,22 @@
-export type PlanStatus = "draft" | "plan approved" | "ready for dev";
+export type PlanStatus =
+	| "draft"
+	| "plan approved"
+	| "ready for dev"
+	| "in dev"
+	| "in review"
+	| "done"
+	| "on hold"
+	| "archived";
 
 export type PlanSectionKey =
 	| "goal"
 	| "scope"
 	| "features"
 	| "technical"
-	| "acceptance";
+	| "acceptance"
+	| "tickets"
+	| "assignee"
+	| "reviewer";
 
 export type ConversationMessageFrom = "Human" | "Jarred" | "Tool Call";
 
@@ -26,6 +37,9 @@ export type PlanDocument = {
 	features: string;
 	technical: string;
 	acceptance: string;
+	tickets: string;
+	assignee: string;
+	reviewer: string;
 	supersedes: number | null;
 };
 
@@ -46,6 +60,16 @@ export type UpdatePlanStatusInput = {
 };
 
 export type UpdatePlanDocumentInput = Partial<
-	Pick<PlanDocument, "goal" | "scope" | "features" | "technical" | "acceptance" | "supersedes">
+	Pick<
+		PlanDocument,
+		| "goal"
+		| "scope"
+		| "features"
+		| "technical"
+		| "acceptance"
+		| "tickets"
+		| "assignee"
+		| "reviewer"
+		| "supersedes"
+	>
 >;
-

@@ -15,7 +15,7 @@
 	flex-direction: column;
 	gap: 24px;
 	overflow-y: auto;
-	padding: 56px 24px 216px;
+	padding: 56px 56px 243px;
 	overscroll-behavior: contain;
 }
 
@@ -52,6 +52,7 @@
 	padding-bottom: 12px;
 	background: #f6f6f5;
 	border: 1px dashed #eeeeee;
+	box-shadow: none;
 }
 
 .meta {
@@ -87,7 +88,7 @@
 }
 
 .avatarTool {
-	background: #dd7800;
+	background: #e68800;
 }
 
 .label {
@@ -107,18 +108,41 @@
 }
 
 .labelTool {
-	color: #dd7800;
+	color: #d78513;
 }
 
 .toolName {
 	min-width: 0;
 	overflow: hidden;
-	color: #555555;
+	color: #6e6e69;
 	font-size: 10px;
 	line-height: 10px;
 	font-weight: 500;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.toolToggle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 12px;
+	height: 12px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: #8b8b86;
+	cursor: pointer;
+}
+
+.toolToggle:hover {
+	color: #6e6e69;
+}
+
+.toolToggle:focus-visible {
+	border-radius: 999px;
+	outline: 2px solid rgba(18, 60, 240, 0.2);
+	outline-offset: 2px;
 }
 
 .timestamp {
@@ -131,6 +155,10 @@
 
 .timestampMuted {
 	color: #858da3;
+}
+
+.timestampTool {
+	color: #9b9b96;
 }
 
 .body {
@@ -154,32 +182,41 @@
 	margin-top: 16px;
 }
 
-.toolDetails {
-	display: block;
+.toolContent {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
 }
 
-.toolDetails summary {
-	cursor: pointer;
-	color: #808080;
-	font-size: 12px;
-	line-height: 1.4;
-	font-weight: 600;
-	user-select: none;
+.toolSectionTitle {
+	margin: 0;
+	color: #4a4a45;
+	font-size: 16px;
+	line-height: 1.25;
+	font-weight: 500;
 }
 
-.toolDetails[open] summary {
-	margin-bottom: 10px;
+.toolCodeFrame {
+	padding: 14px 16px;
+	border: 1px solid #e8e8e5;
+	border-radius: 10px;
+	background: #fcfcfb;
 }
 
 .toolCode {
 	margin: 0;
-	padding: 14px 16px;
-	border-radius: 12px;
-	background: #ffffff;
-	color: #555555;
-	font-size: 12px;
-	line-height: 1.55;
 	overflow-x: auto;
+	color: #4f4f49;
+	font-family:
+		"SFMono-Regular",
+		"Menlo",
+		"Monaco",
+		"Consolas",
+		"Liberation Mono",
+		"Courier New",
+		monospace;
+	font-size: 13px;
+	line-height: 1.6;
 	white-space: pre-wrap;
 	word-break: break-word;
 }
@@ -190,21 +227,23 @@
 	bottom: 0;
 	left: 0;
 	z-index: 2;
-	padding: 16px;
+	padding: 16px 40px 32px;
 	background: linear-gradient(180deg, rgba(250, 250, 250, 0) 0%, #fafafa 99.89%);
 }
 
 .inputField {
 	display: flex;
-	min-height: 160px;
+	min-height: 171px;
 	flex-direction: column;
 	gap: 12px;
 	padding: 16px;
+	border: 1px solid #ffffff;
 	border-radius: 12px;
-	background: #ffffff;
+	background: linear-gradient(180deg, #ffffff 0%, rgba(250, 250, 250, 0.5) 100%);
+	backdrop-filter: blur(9px);
 	box-shadow:
-		0 2px 6px rgba(0, 0, 0, 0.04),
-		0 8px 12px rgba(0, 0, 0, 0.04);
+		0 1px 2px rgba(0, 0, 0, 0.04),
+		0 3px 12px rgba(0, 0, 0, 0.04);
 }
 
 .textarea {
@@ -232,6 +271,10 @@
 	outline: none;
 }
 
+.inputField:focus-within {
+	border-color: #f1f1f1;
+}
+
 .inputFooter {
 	display: flex;
 	align-items: center;
@@ -242,7 +285,7 @@
 .hint {
 	color: #bbbbbb;
 	font-size: 12px;
-	line-height: 12px;
+	line-height: 1;
 	font-weight: 500;
 }
 
@@ -257,17 +300,18 @@
 .sendButton {
 	width: 32px;
 	min-width: 32px;
+	height: 32px;
 	padding: 0;
 }
 
 @media (max-width: 720px) {
 	.messages {
-		max-height: 60vh;
+		max-height: none;
 		padding: 32px 20px 224px;
 	}
 
 	.inputWrapper {
-		padding: 20px;
+		padding: 16px 20px 24px;
 	}
 
 	.inputFooter {

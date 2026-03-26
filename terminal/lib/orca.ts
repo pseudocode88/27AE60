@@ -27,6 +27,9 @@ export type OrcaPlanDocument = {
 	features: string;
 	technical: string;
 	acceptance: string;
+	tickets?: string;
+	assignee?: string;
+	reviewer?: string;
 	supersedes: number | null;
 };
 
@@ -77,14 +80,24 @@ function buildUrl(path: string): string {
 }
 
 async function fetchOrcaJson<T>(path: string, init?: RequestInit): Promise<T> {
-	const response = await fetch(buildUrl(path), {
-		...init,
-		cache: "no-store",
-		headers: {
-			"content-type": "application/json",
-			...(init?.headers ?? {})
+	let response: Response;
+
+	try {
+		response = await fetch(buildUrl(path), {
+			...init,
+			cache: "no-store",
+			headers: {
+				"content-type": "application/json",
+				...(init?.headers ?? {})
+			}
+		});
+	} catch (error) {
+		if (error instanceof Error) {
+			throw new Error(`Could not reach Orca: ${error.message}`);
 		}
-	});
+
+		throw new Error("Could not reach Orca");
+	}
 
 	if (!response.ok) {
 		let message = `Orca request failed: ${response.status}`;
@@ -104,8 +117,11 @@ async function fetchOrcaJson<T>(path: string, init?: RequestInit): Promise<T> {
 	return (await response.json()) as T;
 }
 
-export async function listProjects(): Promise<OrcaProject[]> {
-	return fetchOrcaJson<OrcaProject[]>("/projects");
+export async function listProjects(
+	status?: OrcaProject["status"]
+): Promise<OrcaProject[]> {
+	const search = status ? `?status=${status}` : "";
+	return fetchOrcaJson<OrcaProject[]>(`/projects${search}`);
 }
 
 export async function getProject(projectId: string): Promise<OrcaProject> {

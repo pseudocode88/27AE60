@@ -1,12 +1,31 @@
 # Jarred — Tool Definitions
 ## `agents/jarred/tools.md`
 
-Tools are called by outputting a single `<tool-call>` block. Orca executes the call and returns the result before your next response. Never output more than one `<tool-call>` per response.
+Tools are called by outputting `<tool-call>` blocks. If you emit multiple blocks in one response, Orca executes them sequentially in order, stores each tool result, and only then asks for your next response.
+
+Canonical shape:
+```xml
+<tool-call>
+{"tool":"<tool_name>","input":<json object>}
+</tool-call>
+```
+
+Do not use labeled `tool:` / `input:` lines inside the block.
+
+If you need to chain writes, emit multiple sibling blocks with no surrounding prose:
+```xml
+<tool-call>
+{"tool":"update_plan_section","input":{"plan_id":"PL1","section":"tickets","content":"..."}}
+</tool-call>
+<tool-call>
+{"tool":"dev_ready_plan","input":{"plan_id":"PL1"}}
+</tool-call>
+```
 
 ---
 
 ## `get_plan`
-Fetch an existing approved plan and its completed ticket titles. Use at session start when the human operator identifies this as a change plan.
+Fetch an existing plan and its embedded delivery details. Use at session start when the human operator identifies this as a change plan.
 
 **When to call:** Once, at session start, only for change plans.
 
@@ -27,24 +46,26 @@ Fetch an existing approved plan and its completed ticket titles. Use at session 
   "features": "string",
   "technical": "string",
   "acceptance": "string",
-  "done_ticket_titles": ["string"]
+  "tickets": "string",
+  "assignee": "string",
+  "reviewer": "string"
 }
 ```
 
-**Usage:** Read all sections to understand what is already built. Scope the new plan to the delta only — do not re-plan work covered by `done_ticket_titles`.
+**Usage:** Read all sections, including embedded tickets, to understand what is already planned or delivered. Scope the new plan to the delta only.
 
 ---
 
 ## `update_plan_section`
-Write a confirmed plan section to Orca. Call once per section immediately after the human operator confirms it.
+Write a confirmed plan field to Orca. Call once per confirmed field immediately after the human operator confirms it.
 
-**When to call:** Once per section, in order, after user confirmation. Never call before confirmation.
+**When to call:** Once per confirmed field, after user confirmation. Never call before confirmation.
 
 **Input:**
 ```json
 {
   "plan_id": "string",
-  "section": "goal | scope | features | technical | acceptance",
+  "section": "goal | scope | features | technical | acceptance | tickets | assignee | reviewer",
   "content": "string (markdown)"
 }
 ```
@@ -61,9 +82,9 @@ Write a confirmed plan section to Orca. Call once per section immediately after 
 ---
 
 ## `approve_plan`
-Mark the plan as approved. Locks the plan — no further section updates are possible after this call.
+Mark the plan as approved.
 
-**When to call:** Immediately when the human operator says "approve". All 5 sections must be written before calling. After calling, reply `"Plan approved."` and stop — do not begin ticket generation.
+**When to call:** Immediately when the human operator says "approve". All 5 planning sections must be written before calling. After calling, continue the same planner flow into ticket proposal.
 
 **Input:**
 ```json
@@ -86,7 +107,7 @@ Mark the plan as approved. Locks the plan — no further section updates are pos
 ## `dev_ready_plan`
 Mark the plan as ready for development.
 
-**When to call:** When the human operator explicitly indicates the plan is ready to hand off to development.
+**When to call:** After the human operator confirms the embedded tickets are ready to hand off.
 
 **Input:**
 ```json
@@ -103,43 +124,3 @@ Mark the plan as ready for development.
   "updated_at": "string (ISO timestamp)"
 }
 ```
-
----
-
-## `create_tickets`
-Commit the full ticket batch to Orca. Call once, after the human operator confirms the dependency graph.
-
-**When to call:** Only after the human operator replies "confirm" to the ticket proposal. Never call before confirmation. Never re-create tickets listed in `done_ticket_titles` from `get_plan`.
-
-**Input:**
-```json
-{
-  "plan_id": "string",
-  "project_id": "string",
-  "tickets": [
-    {
-      "title": "string",
-      "description": "string",
-      "story_type": "user_story | technical_story | design_story",
-      "priority": "low | medium | high",
-      "acceptance_criteria": "string (markdown checklist)",
-      "implementation_notes": "string",
-      "blocked_by_titles": ["string"]
-    }
-  ]
-}
-```
-
-`blocked_by_titles` references other ticket titles in this batch — Orca resolves them to IDs server-side.
-
-**Returns:**
-```json
-{
-  "status": "ok",
-  "ticket_ids": ["string"],
-  "dependency_graph": { "<id>": ["<blocked_by_id>"] }
-}
-```
-
-**On success:** Reply `"Done. {N} tickets created. Pipeline will start automatically."` Then stop.
-**On failure:** Report the error and offer to retry.

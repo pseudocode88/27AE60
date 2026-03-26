@@ -1,6 +1,5 @@
 import { Hono } from "hono";
 import { planRoutes } from "./plan.routes.js";
-import { ticketRoutes } from "./ticket.routes.js";
 import {
 	createProject,
 	deleteProjectByProjectId,
@@ -12,7 +11,6 @@ import {
 export const projectRoutes = new Hono();
 
 projectRoutes.route("/:project_id/plans", planRoutes);
-projectRoutes.route("/:project_id/tickets", ticketRoutes);
 
 projectRoutes.get("/", (c) => {
 	try {

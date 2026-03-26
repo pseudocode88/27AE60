@@ -6,27 +6,28 @@
   align-self: stretch;
   min-height: 100%;
   border-right: 1px solid var(--border);
-  background: #fafafa;
+  background: linear-gradient(180deg, #fcfcfc 0%, #fafafa 100%);
 }
 
 .details {
   display: flex;
   flex-direction: column;
-  gap: 32px;
-  padding: 32px;
+  gap: 36px;
+  padding: 34px 32px 30px;
   flex-shrink: 0;
 }
 
 .back {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   padding: 0;
   color: #808080;
   font-family: "HK Grotesk", "Hanken Grotesk", system-ui, sans-serif;
   font-size: 12px;
-  line-height: 12px;
+  line-height: 1;
   font-weight: 600;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 
@@ -40,15 +41,15 @@
   display: flex;
   width: 100%;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .summary h1 {
   margin: 0;
-  color: #555555;
+  color: #3c3c3c;
   font-family: "Advercase", system-ui, sans-serif;
-  font-size: 18px;
-  line-height: 25.2px;
+  font-size: 20px;
+  line-height: 1.35;
   font-weight: 400;
 }
 
@@ -57,7 +58,7 @@
   color: #808080;
   font-family: "HK Grotesk", "Hanken Grotesk", system-ui, sans-serif;
   font-size: 12px;
-  line-height: 16.8px;
+  line-height: 1.4;
   letter-spacing: 0;
 }
 
@@ -66,7 +67,7 @@
   flex: 1;
   flex-direction: column;
   gap: 8px;
-  padding: 0 16px;
+  padding: 0 16px 24px;
 }
 
 .navLink,
@@ -74,12 +75,12 @@
   display: flex;
   width: 100%;
   align-items: center;
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 10px 16px;
   color: #555555;
   font-family: "HK Grotesk", "Hanken Grotesk", system-ui, sans-serif;
   font-size: 14px;
-  line-height: 16px;
+  line-height: 1.15;
   font-weight: 600;
   transition:
     background-color 160ms ease,
@@ -87,12 +88,12 @@
 }
 
 .navLink:hover {
-  background: rgba(230, 236, 247, 0.45);
+  background: rgba(230, 236, 247, 0.55);
 }
 
 .navLinkActive {
   background: #e6ecf7;
-  color: #123cf0;
+  color: #2454df;
   font-weight: 700;
 }
 

@@ -23,7 +23,8 @@ function getPlanSections(document: OrcaPlanDocument): Array<[string, string]> {
 		["Scope", document.scope],
 		["Features", document.features],
 		["Technical", document.technical],
-		["Acceptance", document.acceptance]
+		["Acceptance", document.acceptance],
+		["Tickets", document.tickets ?? ""]
 	];
 
 	return sections.filter(([, content]) => content.trim().length > 0);
@@ -39,6 +40,12 @@ function buildPlanBody(document: OrcaPlanDocument): string {
 	return populatedSections
 		.map(([title, content]) => `## ${title}\n${content.trim()}`)
 		.concat(
+			document.assignee?.trim()
+				? [`## Assignee\n${document.assignee.trim()}`]
+				: [],
+			document.reviewer?.trim()
+				? [`## Reviewer\n${document.reviewer.trim()}`]
+				: [],
 			document.supersedes !== null
 				? [`## Supersedes\nPL${document.supersedes}`]
 				: []
@@ -59,7 +66,7 @@ function formatCreatedOn(value: string): string {
 		year: "numeric"
 	}).format(date);
 
-	return `created on ${formatted.toLowerCase()}`;
+	return `created on ${formatted.toUpperCase()}`;
 }
 
 function getStatusClassName(status: OrcaPlan["status"]): string {

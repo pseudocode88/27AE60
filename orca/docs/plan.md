@@ -8,9 +8,7 @@ Each project gets its own planning database under `DATA_DIR/<project_id>/plans.d
 /data
 ├── orca.db
 └── /<project_id>/
-    ├── plans.db
-    ├── ticket.db
-    └── /tickets/
+    └── plans.db
 ```
 
 ## Tables
@@ -22,7 +20,7 @@ Each project gets its own planning database under `DATA_DIR/<project_id>/plans.d
 | id | INTEGER | PK, auto-increment |
 | plan_id | TEXT | Public ID derived from row id (`PL1`, `PL2`, ...) |
 | name | TEXT | Plan name |
-| status | TEXT | `draft`, `plan approved`, `ready for dev` |
+| status | TEXT | `draft`, `plan approved`, `ready for dev`, `in dev`, `in review`, `done`, `on hold`, `archived` |
 | created_on | TEXT | ISO-8601 datetime |
 | modified_on | TEXT | ISO-8601 datetime |
 
@@ -37,6 +35,9 @@ Each project gets its own planning database under `DATA_DIR/<project_id>/plans.d
 | features | TEXT | Feature breakdown / sub-modules, markdown |
 | technical | TEXT | Technical approach & architecture notes, markdown |
 | acceptance | TEXT | Acceptance criteria, markdown |
+| tickets | TEXT | Embedded ticket breakdown, markdown |
+| assignee | TEXT | Plan-level assignee |
+| reviewer | TEXT | Plan-level reviewer |
 | supersedes | INTEGER | Nullable FK to `plan_index.id` |
 
 ### `plan_conversation_history`
@@ -166,7 +167,7 @@ Request:
 
 ```json
 {
-  "status": "plan approved"
+  "status": "in dev"
 }
 ```
 
@@ -177,7 +178,7 @@ Success (`200`):
   "id": 1,
   "plan_id": "PL1",
   "name": "Authentication Refactor",
-  "status": "plan approved",
+  "status": "in dev",
   "created_on": "2026-03-22T10:00:00.000Z",
   "modified_on": "2026-03-22T10:30:00.000Z"
 }
@@ -185,7 +186,7 @@ Success (`200`):
 
 Errors:
 
-- `400` `{ "error": "status must be 'draft', 'plan approved', or 'ready for dev'" }`
+- `400` `{ "error": "status must be one of: 'draft', 'plan approved', 'ready for dev', 'in dev', 'in review', 'done', 'on hold', 'archived'" }`
 
 ### `GET /:plan_id/conversation`
 
@@ -216,7 +217,7 @@ Errors:
 
 ### `POST /:plan_id/session`
 
-Run a plan chat turn for Jarred. The server stores the human message, calls Claude with the built Jarred context, executes any returned tool calls, stores tool output, and returns the final Jarred reply for the UI.
+Run a plan chat turn for Jarred. The server stores the human message, calls Claude with the built Jarred context, executes any returned tool calls in order, stores each tool output, and returns the final Jarred reply for the UI. If Jarred returns multiple `<tool-call>` blocks in one response, Orca treats them as a FIFO queue and executes the whole batch before requesting Jarred's next reply.
 
 Request:
 
@@ -228,7 +229,7 @@ Request:
 
 Optional fields:
 
-- `skill`: `planner` (default) or `ticket-writer`
+- `skill`: `planner` (default)
 
 Success (`200`):
 
@@ -259,7 +260,7 @@ Success (`200`):
 Errors:
 
 - `400` `{ "error": "Missing required field: message" }`
-- `400` `{ "error": "skill must be 'planner' or 'ticket-writer'" }`
+- `400` `{ "error": "skill must be 'planner'" }`
 - `404` `{ "error": "Plan not found" }`
 
 ### `PATCH /:plan_id/document`
@@ -271,7 +272,10 @@ Request:
 ```json
 {
   "goal": "Support structured planning sessions.",
-  "scope": "- In: plan storage\n- Out: ticket creation",
+  "scope": "- In: merged plan storage\n- Out: unrelated project creation changes",
+  "tickets": "### 1. Store plan tickets\n- Depends on: none",
+  "assignee": "dev-a",
+  "reviewer": "review-a",
   "supersedes": 2
 }
 ```
@@ -283,7 +287,7 @@ Success (`200`):
   "id": 1,
   "plan_id": 1,
   "goal": "Support structured planning sessions.",
-  "scope": "- In: plan storage\n- Out: ticket creation",
+  "scope": "- In: plan storage\n- Out: unrelated project creation changes",
   "features": "",
   "technical": "",
   "acceptance": "",

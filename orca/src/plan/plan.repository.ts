@@ -46,8 +46,19 @@ export function insertPlan(projectId: string, input: {
 		);
 		const insertDocumentStatement = db.prepare(
 			`
-      INSERT INTO plan_document (plan_id, goal, scope, features, technical, acceptance, supersedes)
-      VALUES (?, '', '', '', '', '', NULL)
+      INSERT INTO plan_document (
+        plan_id,
+        goal,
+        scope,
+        features,
+        technical,
+        acceptance,
+        tickets,
+        assignee,
+        reviewer,
+        supersedes
+      )
+      VALUES (?, '', '', '', '', '', '', '', '', NULL)
       `
 		);
 		const selectPlanStatement = db.prepare(
@@ -93,8 +104,19 @@ export function getPlanDocument(projectId: string, publicPlanId: string): PlanDo
 	return withPlansDb(projectId, (db) => {
 		const document = db
 			.prepare(
-				`
-        SELECT id, plan_id, goal, scope, features, technical, acceptance, supersedes
+			`
+        SELECT
+          id,
+          plan_id,
+          goal,
+          scope,
+          features,
+          technical,
+          acceptance,
+          tickets,
+          assignee,
+          reviewer,
+          supersedes
         FROM plan_document
         WHERE plan_id = ?
         LIMIT 1
@@ -250,7 +272,18 @@ export function updatePlanDocument(
 		);
 		const selectDocumentStatement = db.prepare(
 			`
-      SELECT id, plan_id, goal, scope, features, technical, acceptance, supersedes
+      SELECT
+        id,
+        plan_id,
+        goal,
+        scope,
+        features,
+        technical,
+        acceptance,
+        tickets,
+        assignee,
+        reviewer,
+        supersedes
       FROM plan_document
       WHERE plan_id = ?
       LIMIT 1

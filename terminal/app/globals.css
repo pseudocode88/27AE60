@@ -25,6 +25,7 @@
 :root {
   --page-bg: #ffffff;
   --project-sidebar-width: 240px;
+  --detail-chat-width: 621px;
   --surface: #ffffff;
   --surface-subtle: #fafafa;
   --surface-muted: #efefef;
@@ -275,6 +276,7 @@ select {
   height: 100vh;
   min-height: 100vh;
   overflow: hidden;
+  align-items: stretch;
 }
 
 .project-content {
@@ -516,7 +518,7 @@ select {
 .plan-detail__body {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 987px) 500px;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, var(--detail-chat-width));
   min-height: 0;
   overflow: hidden;
 }
@@ -632,6 +634,34 @@ select {
   line-height: 1.55;
 }
 
+.markdown-content__table-wrap {
+  margin: 0 0 20px;
+  overflow-x: auto;
+}
+
+.markdown-content__table {
+  min-width: max-content;
+  border-collapse: collapse;
+  color: var(--text);
+}
+
+.markdown-content__table th,
+.markdown-content__table td {
+  padding: 10px 14px;
+  border: 1px solid #d8dce6;
+  text-align: left;
+  vertical-align: top;
+}
+
+.markdown-content__table th {
+  background: #f5f7fb;
+  font-weight: 600;
+}
+
+.markdown-content__table td {
+  background: #ffffff;
+}
+
 .project-form {
   display: flex;
   flex-direction: column;
@@ -673,6 +703,28 @@ select {
   font-size: 14px;
   line-height: 1.6;
   font-weight: 500;
+}
+
+@media (max-width: 1180px) {
+  .project-shell--detail {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .project-content--detail {
+    overflow: visible;
+  }
+
+  .plan-detail {
+    min-height: auto;
+    overflow: visible;
+  }
+
+  .plan-detail__body {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible;
+  }
 }
 
 @media (max-width: 720px) {

@@ -8,9 +8,7 @@ All persistent state is under `DATA_DIR`:
 /data
 ├── orca.db
 └── /<project_id>/
-    ├── plans.db
-    ├── ticket.db
-    └── /tickets/
+    └── plans.db
 ```
 
 ## Install Routine
@@ -186,4 +184,4 @@ Errors:
 ## Notes
 
 - No auth in Phase 1 (local trusted service).
-- `ticket.db` is created per project in Phase 1, schema deferred to Phase 2.
+- Ticket state is now embedded in `plans.db` under `plan_document`.

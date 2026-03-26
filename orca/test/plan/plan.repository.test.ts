@@ -35,7 +35,10 @@ test("plan repository persists and reads plans, documents, and conversation hist
 			{
 				goal: "Goal",
 				scope: "Scope",
-				technical: "Technical details"
+				technical: "Technical details",
+				tickets: "### 1. Repo ticket",
+				assignee: "dev-a",
+				reviewer: "review-a"
 			},
 			"2026-03-23T00:10:00.000Z"
 		);
@@ -61,6 +64,7 @@ test("plan repository persists and reads plans, documents, and conversation hist
 
 		assert.deepEqual(listPlans(project.project_id).map((plan) => plan.plan_id), [created.plan_id]);
 		assert.equal(getPlanDocument(project.project_id, created.plan_id).goal, "Goal");
+		assert.equal(getPlanDocument(project.project_id, created.plan_id).assignee, "dev-a");
 		assert.deepEqual(getPlanSection(project.project_id, created.plan_id, "technical"), {
 			plan_id: created.plan_id,
 			section_id: "technical",
@@ -71,10 +75,10 @@ test("plan repository persists and reads plans, documents, and conversation hist
 		const approved = updatePlanStatus(
 			project.project_id,
 			created.plan_id,
-			"plan approved",
+			"in dev",
 			"2026-03-23T00:40:00.000Z"
 		);
-		assert.equal(approved.status, "plan approved");
+		assert.equal(approved.status, "in dev");
 
 		assert.deepEqual(
 			listConversationHistory(project.project_id, created.plan_id, "ASC").map((message) => message.message),

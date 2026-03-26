@@ -81,11 +81,11 @@ test("project routes handle project CRUD and nested plan endpoints", async () =>
 			{
 				method: "PATCH",
 				headers: { "content-type": "application/json" },
-				body: JSON.stringify({ status: "plan approved" })
+				body: JSON.stringify({ status: "in dev" })
 			}
 		);
 		assert.equal(patchStatusResponse.status, 200);
-		assert.equal((await readJson<{ status: string }>(patchStatusResponse)).status, "plan approved");
+		assert.equal((await readJson<{ status: string }>(patchStatusResponse)).status, "in dev");
 
 		const conversationResponse = await app.request(
 			`http://localhost/projects/${created.project_id}/plans/${createdPlan.plan_id}/conversation?sort=desc`
@@ -190,6 +190,74 @@ test("project routes return service errors as HTTP responses", async () => {
 
 		const filteredListResponse = await app.request("http://localhost/projects?status=draft");
 		assert.equal(filteredListResponse.status, 400);
+	} finally {
+		env.cleanup();
+	}
+});
+
+test("project session route surfaces Claude login failures", async () => {
+	const env = createTestEnvironment("project-routes-session-auth");
+	const app = createApp();
+
+	try {
+		const createResponse = await app.request("http://localhost/projects", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({
+				name: "Session Auth Project",
+				description: "HTTP fixture",
+				working_directory: env.workspaceDir
+			})
+		});
+		assert.equal(createResponse.status, 201);
+		const created = await readJson<{ project_id: string }>(createResponse);
+
+		const createPlanResponse = await app.request(
+			`http://localhost/projects/${created.project_id}/plans`,
+			{
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ name: "Session Auth Plan" })
+			}
+		);
+		assert.equal(createPlanResponse.status, 201);
+		const createdPlan = await readJson<{ plan_id: string }>(createPlanResponse);
+
+		const previousClaudeBin = process.env.CLAUDE_BIN;
+		const stubDir = path.join(env.rootDir, "bin");
+		const stubBin = path.join(stubDir, "claude");
+
+		fs.mkdirSync(stubDir, { recursive: true });
+		fs.writeFileSync(
+			stubBin,
+			['#!/bin/sh', "printf '%s' 'Not logged in · Please run /login' >&2", "exit 1"].join(
+				"\n"
+			),
+			{ mode: 0o755 }
+		);
+
+		process.env.CLAUDE_BIN = stubBin;
+
+		try {
+			const sessionResponse = await app.request(
+				`http://localhost/projects/${created.project_id}/plans/${createdPlan.plan_id}/session`,
+				{
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ message: "Plan this session route." })
+				}
+			);
+			assert.equal(sessionResponse.status, 503);
+			assert.deepEqual(await readJson<{ error: string }>(sessionResponse), {
+				error: "Claude CLI is not logged in. Run `claude /login` and retry the planning session."
+			});
+		} finally {
+			if (previousClaudeBin === undefined) {
+				delete process.env.CLAUDE_BIN;
+			} else {
+				process.env.CLAUDE_BIN = previousClaudeBin;
+			}
+		}
 	} finally {
 		env.cleanup();
 	}

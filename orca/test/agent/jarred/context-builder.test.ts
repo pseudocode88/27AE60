@@ -33,7 +33,10 @@ test("buildJarredContext assembles escaped planner context from plan data", () =
 		updatePlanDocument(projectId, plan.plan_id, {
 			goal: "Capture the target prompt context.",
 			scope: "- In scope: prompt assembly\n- Out of scope: transport",
-			technical: "Use XML-like tags and escape message content."
+			technical: "Use XML-like tags and escape message content.",
+			tickets: "### 1. Build context\n- Depends on: none",
+			assignee: "dev-a",
+			reviewer: "review-a"
 		});
 
 		const plansDbPath = path.join(dataDir, projectId, "plans.db");
@@ -63,6 +66,9 @@ test("buildJarredContext assembles escaped planner context from plan data", () =
 		assert.match(context, /<working-memory>\n## Goal\nCapture the target prompt context\./);
 		assert.match(context, /## Scope\n- In scope: prompt assembly\n- Out of scope: transport/);
 		assert.match(context, /## Technical\nUse XML-like tags and escape message content\./);
+		assert.match(context, /## Tickets\n### 1\. Build context\n- Depends on: none/);
+		assert.match(context, /## Assignee\ndev-a/);
+		assert.match(context, /## Reviewer\nreview-a/);
 		assert.match(
 			context,
 			/<conversation-history>\n\[2026-03-23T04:00:00.000Z\] Human: Need the final prompt shape\./
@@ -110,11 +116,11 @@ test("buildJarredContext renders empty memory and conversation as None", () => {
 		const context = buildJarredContext({
 			project_id: projectId,
 			plan_id: plan.plan_id,
-			skill: "ticket-writer",
+			skill: "planner",
 			message: "Summarize > nothing"
 		});
 
-		assert.match(context, /selected_skill: ticket-writer/);
+		assert.match(context, /selected_skill: planner/);
 		assert.match(context, /<working-memory>\nNone\n<\/working-memory>/);
 		assert.match(context, /<conversation-history>\nNone\n<\/conversation-history>/);
 		assert.match(context, /<message>\nSummarize &gt; nothing\n<\/message>/);

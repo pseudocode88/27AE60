@@ -12,7 +12,30 @@ type Block =
 	| { type: "ol"; items: string[] }
 	| { type: "checklist"; items: Array<{ text: string; checked: boolean }> }
 	| { type: "divider" }
+	| {
+			type: "table";
+			headers: string[];
+			rows: string[][];
+	  }
 	| { type: "code"; code: string; language: string | null };
+
+function splitTableRow(line: string): string[] {
+	const normalized = line.trim().replace(/^\||\|$/g, "");
+	return normalized.split("|").map((cell) => cell.trim());
+}
+
+function isTableSeparator(line: string): boolean {
+	const cells = splitTableRow(line);
+
+	return (
+		cells.length > 0 &&
+		cells.every((cell) => /^:?-{3,}:?$/.test(cell))
+	);
+}
+
+function isTableRow(line: string): boolean {
+	return line.includes("|") && splitTableRow(line).length > 1;
+}
 
 function renderInline(text: string): ReactNode[] {
 	const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
@@ -85,7 +108,8 @@ function parseMarkdown(content: string): Block[] {
 		codeFence = null;
 	};
 
-	for (const line of lines) {
+	for (let index = 0; index < lines.length; index += 1) {
+		const line = lines[index];
 		const trimmed = line.trim();
 		const fenceMatch = /^```([\w+-]+)?\s*$/.exec(trimmed);
 
@@ -119,6 +143,35 @@ function parseMarkdown(content: string): Block[] {
 			flushParagraph();
 			flushList();
 			blocks.push({ type: "divider" });
+			continue;
+		}
+
+		const nextLine = lines[index + 1]?.trim() ?? "";
+		if (isTableRow(trimmed) && isTableSeparator(nextLine)) {
+			flushParagraph();
+			flushList();
+
+			const headers = splitTableRow(trimmed);
+			const rows: string[][] = [];
+			let tableLineIndex = index + 2;
+
+			while (tableLineIndex < lines.length) {
+				const tableLine = lines[tableLineIndex]?.trim() ?? "";
+				if (!tableLine || !isTableRow(tableLine)) {
+					break;
+				}
+
+				rows.push(splitTableRow(tableLine));
+				tableLineIndex += 1;
+			}
+
+			blocks.push({
+				type: "table",
+				headers,
+				rows
+			});
+
+			index = tableLineIndex - 1;
 			continue;
 		}
 
@@ -252,6 +305,33 @@ export function MarkdownContent({
 
 				if (block.type === "divider") {
 					return <hr key={index} />;
+				}
+
+				if (block.type === "table") {
+					return (
+						<div key={index} className="markdown-content__table-wrap">
+							<table className="markdown-content__table">
+								<thead>
+									<tr>
+										{block.headers.map((header, headerIndex) => (
+											<th key={headerIndex}>{renderInline(header)}</th>
+										))}
+									</tr>
+								</thead>
+								<tbody>
+									{block.rows.map((row, rowIndex) => (
+										<tr key={rowIndex}>
+											{block.headers.map((_, cellIndex) => (
+												<td key={cellIndex}>
+													{renderInline(row[cellIndex] ?? "")}
+												</td>
+											))}
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					);
 				}
 
 				if (block.type === "code") {

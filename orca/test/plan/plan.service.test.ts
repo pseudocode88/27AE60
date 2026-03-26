@@ -29,7 +29,10 @@ test("plan service manages plans using normalized ids and validated input", () =
 
 		const updated = updatePlanDocument(project.project_id.toLowerCase(), plan.plan_id.toLowerCase(), {
 			goal: "Ship it",
-			acceptance: "- [ ] Works"
+			acceptance: "- [ ] Works",
+			tickets: "### 1. Ship it\n- Depends on: none",
+			assignee: "dev-a",
+			reviewer: "review-a"
 		});
 		assert.equal(updated.goal, "Ship it");
 
@@ -51,7 +54,12 @@ test("plan service manages plans using normalized ids and validated input", () =
 			section_id: "goal",
 			content: "Ship it"
 		});
-		assert.equal(updatePlanStatus(project.project_id, "pl1", { status: "ready for dev" }).status, "ready for dev");
+		assert.deepEqual(getPlanSection(project.project_id, "pl1", "tickets"), {
+			plan_id: "PL1",
+			section_id: "tickets",
+			content: "### 1. Ship it\n- Depends on: none"
+		});
+		assert.equal(updatePlanStatus(project.project_id, "pl1", { status: "in review" }).status, "in review");
 		assert.deepEqual(
 			listConversationHistory(project.project_id, "pl1", "desc").map((message) => message.message),
 			["Second", "First"]

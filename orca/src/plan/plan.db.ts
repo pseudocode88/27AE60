@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS plan_index (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   plan_id TEXT UNIQUE,
   name TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft', 'plan approved', 'ready for dev')),
+  status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft', 'plan approved', 'ready for dev', 'in dev', 'in review', 'done', 'on hold', 'archived')),
   created_on TEXT NOT NULL,
   modified_on TEXT NOT NULL
 );
@@ -22,6 +22,9 @@ CREATE TABLE IF NOT EXISTS plan_document (
   features TEXT NOT NULL DEFAULT '',
   technical TEXT NOT NULL DEFAULT '',
   acceptance TEXT NOT NULL DEFAULT '',
+  tickets TEXT NOT NULL DEFAULT '',
+  assignee TEXT NOT NULL DEFAULT '',
+  reviewer TEXT NOT NULL DEFAULT '',
   supersedes INTEGER NULL,
   FOREIGN KEY(plan_id) REFERENCES plan_index(id) ON DELETE CASCADE,
   FOREIGN KEY(supersedes) REFERENCES plan_index(id) ON DELETE SET NULL
@@ -37,37 +40,6 @@ CREATE TABLE IF NOT EXISTS plan_conversation_history (
   created_on TEXT NOT NULL,
   FOREIGN KEY(plan_id) REFERENCES plan_index(id) ON DELETE CASCADE
 );
-`;
-
-const TICKETS_SCHEMA = `
-CREATE TABLE IF NOT EXISTS tickets (
-  id TEXT PRIMARY KEY,
-  plan_id TEXT NOT NULL,
-  project_id TEXT NOT NULL,
-  title TEXT NOT NULL,
-  description TEXT NOT NULL,
-  story_type TEXT NOT NULL CHECK(story_type IN ('user_story', 'technical_story', 'design_story')),
-  priority TEXT NOT NULL CHECK(priority IN ('low', 'medium', 'high')),
-  status TEXT NOT NULL DEFAULT 'todo' CHECK(status IN ('todo', 'in-progress', 'review', 'done')),
-  acceptance_criteria TEXT NOT NULL,
-  implementation_notes TEXT NOT NULL,
-  blocked_by TEXT NOT NULL DEFAULT '[]',
-  created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL,
-  FOREIGN KEY(plan_id) REFERENCES plan_index(plan_id) ON DELETE CASCADE
-);
-`;
-
-const TICKETS_PLAN_INDEX = `
-CREATE INDEX IF NOT EXISTS idx_tickets_plan ON tickets(plan_id);
-`;
-
-const TICKETS_PROJECT_INDEX = `
-CREATE INDEX IF NOT EXISTS idx_tickets_project ON tickets(project_id);
-`;
-
-const TICKETS_STATUS_INDEX = `
-CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);
 `;
 
 export function getPlansDbPath(projectId: string): string {
@@ -101,10 +73,8 @@ export function ensurePlansDbSchema(db: Database.Database): void {
 	db.exec(PLAN_INDEX_SCHEMA);
 	db.exec(PLAN_DOCUMENT_SCHEMA);
 	db.exec(PLAN_CONVERSATION_SCHEMA);
-	db.exec(TICKETS_SCHEMA);
-	db.exec(TICKETS_PLAN_INDEX);
-	db.exec(TICKETS_PROJECT_INDEX);
-	db.exec(TICKETS_STATUS_INDEX);
+	ensurePlanIndexStatuses(db);
+	ensurePlanDocumentColumns(db);
 
 	const rows = db
 		.prepare("SELECT id FROM plan_index WHERE plan_id IS NULL OR plan_id = ''")
@@ -114,5 +84,70 @@ export function ensurePlansDbSchema(db: Database.Database): void {
 
 	for (const row of rows) {
 		updateStatement.run(`PL${row.id}`, row.id);
+	}
+}
+
+function ensurePlanIndexStatuses(db: Database.Database): void {
+	const createTableSql = (
+		db
+			.prepare(
+				"SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'plan_index' LIMIT 1"
+			)
+			.get() as { sql?: string } | undefined
+	)?.sql;
+
+	if (
+		createTableSql &&
+		createTableSql.includes("'in dev'") &&
+		createTableSql.includes("'in review'") &&
+		createTableSql.includes("'done'") &&
+		createTableSql.includes("'on hold'") &&
+		createTableSql.includes("'archived'")
+	) {
+		return;
+	}
+
+	const tx = db.transaction(() => {
+		db.exec(`
+CREATE TABLE plan_index__migrated (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  plan_id TEXT UNIQUE,
+  name TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft', 'plan approved', 'ready for dev', 'in dev', 'in review', 'done', 'on hold', 'archived')),
+  created_on TEXT NOT NULL,
+  modified_on TEXT NOT NULL
+);
+`);
+		db.exec(`
+INSERT INTO plan_index__migrated (id, plan_id, name, status, created_on, modified_on)
+SELECT id, plan_id, name, status, created_on, modified_on
+FROM plan_index;
+`);
+		db.exec("DROP TABLE plan_index;");
+		db.exec("ALTER TABLE plan_index__migrated RENAME TO plan_index;");
+	});
+
+	tx();
+}
+
+function ensurePlanDocumentColumns(db: Database.Database): void {
+	const columns = new Set(
+		(
+			db.prepare("PRAGMA table_info(plan_document)").all() as Array<{
+				name: string;
+			}>
+		).map((column) => column.name)
+	);
+
+	if (!columns.has("tickets")) {
+		db.exec("ALTER TABLE plan_document ADD COLUMN tickets TEXT NOT NULL DEFAULT ''");
+	}
+
+	if (!columns.has("assignee")) {
+		db.exec("ALTER TABLE plan_document ADD COLUMN assignee TEXT NOT NULL DEFAULT ''");
+	}
+
+	if (!columns.has("reviewer")) {
+		db.exec("ALTER TABLE plan_document ADD COLUMN reviewer TEXT NOT NULL DEFAULT ''");
 	}
 }

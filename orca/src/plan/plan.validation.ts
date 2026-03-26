@@ -6,13 +6,25 @@ import type {
 	UpdatePlanDocumentInput
 } from "./plan.types.js";
 
-const PLAN_STATUSES: PlanStatus[] = ["draft", "plan approved", "ready for dev"];
+const PLAN_STATUSES: PlanStatus[] = [
+	"draft",
+	"plan approved",
+	"ready for dev",
+	"in dev",
+	"in review",
+	"done",
+	"on hold",
+	"archived"
+];
 const PLAN_SECTION_KEYS: PlanSectionKey[] = [
 	"goal",
 	"scope",
 	"features",
 	"technical",
-	"acceptance"
+	"acceptance",
+	"tickets",
+	"assignee",
+	"reviewer"
 ];
 
 export function validateCreatePlanInput(input: Partial<CreatePlanInput>): CreatePlanInput {
@@ -32,7 +44,7 @@ export function parsePlanStatus(value: string): PlanStatus {
 
 	throw new PlanServiceError(
 		400,
-		"status must be 'draft', 'plan approved', or 'ready for dev'"
+		"status must be one of: 'draft', 'plan approved', 'ready for dev', 'in dev', 'in review', 'done', 'on hold', 'archived'"
 	);
 }
 
@@ -43,7 +55,7 @@ export function parsePlanSectionKey(value: string): PlanSectionKey {
 
 	throw new PlanServiceError(
 		400,
-		"section_id must be one of: goal, scope, features, technical, acceptance"
+		"section_id must be one of: goal, scope, features, technical, acceptance, tickets, assignee, reviewer"
 	);
 }
 
@@ -94,7 +106,7 @@ export function validateUpdatePlanDocumentInput(
 	if (Object.keys(normalized).length === 0) {
 		throw new PlanServiceError(
 			400,
-			"Provide at least one document field: goal, scope, features, technical, acceptance, supersedes"
+			"Provide at least one document field: goal, scope, features, technical, acceptance, tickets, assignee, reviewer, supersedes"
 		);
 	}
 

@@ -28,9 +28,12 @@ export async function proxyOrcaJson(path: string, init?: RequestInit): Promise<N
 			}
 		});
 	} catch (error) {
+		const message =
+			error instanceof Error ? error.message : "Could not reach Orca";
+
 		return NextResponse.json(
 			{
-				error: error instanceof Error ? error.message : "Could not reach Orca"
+				error: message
 			},
 			{ status: 503 }
 		);
